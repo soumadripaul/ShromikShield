@@ -16,6 +16,8 @@ import {
   LogOut,
   MapPin,
   Mic,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   Shield,
   ShieldCheck,
@@ -50,7 +52,8 @@ const reportTypes: { id: ReportType; label: string; english: string; detail: str
 function App() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { role, logout } = useAuth()
+  const { logout } = useAuth()
+  const [sidebarOpen, setSidebarOpen] = useState(true)
   const page: Page = location.pathname === '/worker/track' ? 'track' : 'report'
   const [reportType, setReportType] = useState<ReportType>('hazard')
   const [description, setDescription] = useState('')
@@ -316,22 +319,6 @@ function App() {
             >
               রিপোর্টের খোঁজ
             </button>
-            <button
-              type="button"
-              className="worker-portal-link"
-              onClick={() => navigate('/settings')}
-            >
-              <Settings size={13} aria-hidden="true" /> সেটিংস
-            </button>
-            {(role === 'officer' || role === 'admin') && (
-              <button
-                type="button"
-                className="worker-portal-link"
-                onClick={() => navigate(role === 'admin' ? '/management' : '/operations')}
-              >
-                {role === 'admin' ? 'Admin console' : 'Officer dashboard'}
-              </button>
-            )}
           </nav>
           <button
             type="button"
@@ -344,42 +331,78 @@ function App() {
         </div>
       </header>
 
-      <div className="workspace">
-        <aside className="sidebar">
-          <div className="worker-profile">
-            <div className="profile-avatar">শ</div>
-            <div>
-              <strong>শ্রমিক পোর্টাল</strong>
-              <span>আপনার কণ্ঠ, আপনার অধিকার</span>
+      <div className={`workspace ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
+        {sidebarOpen ? (
+          <aside className="sidebar" aria-label="Worker sidebar navigation">
+            <div className="sidebar-top-bar">
+              <span className="sidebar-label">মেনু</span>
+              <button
+                type="button"
+                className="sidebar-toggle-btn"
+                onClick={() => setSidebarOpen(false)}
+                aria-expanded={true}
+                aria-label="Close sidebar"
+                title="Close sidebar"
+              >
+                <PanelLeftClose size={16} aria-hidden="true" />
+              </button>
             </div>
-          </div>
-          <div className="sidebar-label">নিরাপত্তা সহায়তা</div>
-          <nav className="side-nav" aria-label="প্রধান নেভিগেশন">
+            <div className="worker-profile">
+              <div className="profile-avatar">শ</div>
+              <div>
+                <strong>শ্রমিক পোর্টাল</strong>
+                <span>আপনার কণ্ঠ, আপনার অধিকার</span>
+              </div>
+            </div>
+            <div className="sidebar-label">নিরাপত্তা সহায়তা</div>
+            <nav className="side-nav" aria-label="প্রধান নেভিগেশন">
+              <button
+                className={`nav-item ${page === 'report' ? 'active' : ''}`}
+                type="button"
+                onClick={startNewReport}
+              >
+                <span className="nav-icon"><AudioLines size={17} /></span>
+                <span>নতুন রিপোর্ট<small>ঝুঁকির কথা জানান</small></span>
+                {page === 'report' && <span className="nav-indicator" />}
+              </button>
+              <button
+                className={`nav-item ${page === 'track' ? 'active' : ''}`}
+                type="button"
+                onClick={openTracking}
+              >
+                <span className="nav-icon"><Clock3 size={17} /></span>
+                <span>রিপোর্টের খোঁজ<small>রেফারেন্স দিয়ে দেখুন</small></span>
+                {page === 'track' && <span className="nav-indicator" />}
+              </button>
+              <button
+                className="nav-item"
+                type="button"
+                onClick={() => navigate('/settings')}
+              >
+                <span className="nav-icon"><Settings size={17} /></span>
+                <span>সেটিংস (Settings)<small>পছন্দ ও গোপনীয়তা</small></span>
+              </button>
+            </nav>
+            <div className="sidebar-foot">
+              <div className="sidebar-help-icon"><CircleHelp size={17} /></div>
+              <p>সাহায্য দরকার?</p>
+              <span>তাৎক্ষণিক বিপদে আগে নিরাপদ জায়গায় যান এবং দায়িত্বপ্রাপ্ত ব্যক্তিকে জানান।</span>
+            </div>
+          </aside>
+        ) : (
+          <div className="worker-collapsed-rail">
             <button
-              className={`nav-item ${page === 'report' ? 'active' : ''}`}
               type="button"
-              onClick={startNewReport}
+              className="sidebar-toggle-btn"
+              onClick={() => setSidebarOpen(true)}
+              aria-expanded={false}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
             >
-              <span className="nav-icon"><AudioLines size={17} /></span>
-              <span>নতুন রিপোর্ট<small>ঝুঁকির কথা জানান</small></span>
-              {page === 'report' && <span className="nav-indicator" />}
+              <PanelLeftOpen size={16} aria-hidden="true" />
             </button>
-            <button
-              className={`nav-item ${page === 'track' ? 'active' : ''}`}
-              type="button"
-              onClick={openTracking}
-            >
-              <span className="nav-icon"><Clock3 size={17} /></span>
-              <span>রিপোর্টের খোঁজ<small>রেফারেন্স দিয়ে দেখুন</small></span>
-              {page === 'track' && <span className="nav-indicator" />}
-            </button>
-          </nav>
-          <div className="sidebar-foot">
-            <div className="sidebar-help-icon"><CircleHelp size={17} /></div>
-            <p>সাহায্য দরকার?</p>
-            <span>তাৎক্ষণিক বিপদে আগে নিরাপদ জায়গায় যান এবং দায়িত্বপ্রাপ্ত ব্যক্তিকে জানান।</span>
           </div>
-        </aside>
+        )}
 
         <main id="worker-main-content" className="main-content" tabIndex={-1}>
           <div className="mobile-heading">
@@ -799,39 +822,6 @@ function App() {
         </main>
 
         <aside className="right-rail">
-          <div className="right-rail-nav-card">
-            <div className="rail-section-title"><span>দ্রুত নেভিগেশন</span></div>
-            <nav className="right-rail-nav" aria-label="Right sidebar navigation">
-              <button
-                type="button"
-                className={`right-rail-nav-btn ${page === 'report' ? 'active' : ''}`}
-                onClick={startNewReport}
-              >
-                <AudioLines size={15} aria-hidden="true" /> নতুন রিপোর্ট
-              </button>
-              <button
-                type="button"
-                className={`right-rail-nav-btn ${page === 'track' ? 'active' : ''}`}
-                onClick={openTracking}
-              >
-                <Clock3 size={15} aria-hidden="true" /> রিপোর্টের খোঁজ
-              </button>
-              <button
-                type="button"
-                className="right-rail-nav-btn"
-                onClick={() => navigate('/settings')}
-              >
-                <Settings size={15} aria-hidden="true" /> সেটিংস (Settings)
-              </button>
-              <button
-                type="button"
-                className="right-rail-nav-btn right-rail-logout"
-                onClick={logout}
-              >
-                <LogOut size={15} aria-hidden="true" /> লগআউট (Logout)
-              </button>
-            </nav>
-          </div>
           <div className="rail-heading">
             <span>নিরাপত্তার কথা</span>
             <span className="rail-live"><span /> সহায়তা</span>

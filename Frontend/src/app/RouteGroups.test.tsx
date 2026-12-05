@@ -61,7 +61,7 @@ describe('role route guard', () => {
     expect(window.localStorage.getItem('shromikshield-demo-role')).toBe('admin')
   })
 
-  it('renders role-specific settings pages from navbar or right sidebar', async () => {
+  it('renders role-specific settings in the left sidebar only and allows toggling the left sidebar', async () => {
     const user = userEvent.setup()
     window.localStorage.setItem('shromikshield-demo-role', 'officer')
 
@@ -71,12 +71,46 @@ describe('role route guard', () => {
       </MemoryRouter>,
     )
 
+    const topNav = screen.getByRole('navigation', { name: 'operations pages' })
     const sidebarNav = screen.getByRole('navigation', { name: 'Sidebar navigation' })
-    expect(sidebarNav).toBeInTheDocument()
 
-    await user.click(screen.getAllByRole('link', { name: 'Settings' })[0])
+    expect(topNav).not.toHaveTextContent('Settings')
+    expect(sidebarNav).toHaveTextContent('Settings')
+
+    // Toggle sidebar closed and expanded again
+    await user.click(screen.getByRole('button', { name: 'Close sidebar' }))
+    expect(screen.queryByRole('navigation', { name: 'Sidebar navigation' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Expand sidebar' }))
+    expect(screen.getByRole('navigation', { name: 'Sidebar navigation' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Settings' }))
     expect(screen.getByRole('heading', { name: 'Safety Officer Settings' })).toBeInTheDocument()
     expect(screen.getByText('Safety Officer Workflow Settings')).toBeInTheDocument()
+  })
+
+  it('keeps worker settings in left sidebar, extra features in right rail, and supports sidebar toggle', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('shromikshield-demo-role', 'worker')
+
+    render(
+      <MemoryRouter initialEntries={['/worker/report']}>
+        <RouteGroups />
+      </MemoryRouter>,
+    )
+
+    const topNav = screen.getByRole('navigation', { name: 'Worker navigation' })
+    const leftSidebar = screen.getByLabelText('Worker sidebar navigation')
+
+    expect(topNav).not.toHaveTextContent('সেটিংস')
+    expect(leftSidebar).toHaveTextContent('সেটিংস (Settings)')
+    expect(screen.getByText('এখনই বিপদে আছেন?')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Close sidebar' }))
+    expect(screen.queryByLabelText('Worker sidebar navigation')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Expand sidebar' }))
+    expect(screen.getByLabelText('Worker sidebar navigation')).toBeInTheDocument()
   })
 
   it('blocks a worker from a direct management URL', () => {
@@ -103,21 +137,51 @@ describe('role route guard', () => {
     expect(screen.getByText('This role cannot open this area')).toBeInTheDocument()
   })
 
-  it('grants safety officer both case management and ShieldVerify controls, and admin full authority', async () => {
-    const user = userEvent.setup()
+  it('isolates each role to its own dashboard and blocks access to other roles', () => {
+    // Safety officer can open /operations/cases/...
     window.localStorage.setItem('shromikshield-demo-role', 'officer')
-
-    render(
+    const { unmount: unmountOfficer } = render(
       <MemoryRouter initialEntries={['/operations/cases/CASE-2026-024']}>
         <RouteGroups />
       </MemoryRouter>,
     )
-
     expect(screen.getByLabelText('Inspection note')).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Save assignment' })).toBeEnabled()
+    expect(screen.queryByLabelText('Role')).not.toBeInTheDocument()
+    unmountOfficer()
 
-    await user.selectOptions(screen.getByLabelText('Role'), 'admin')
-    expect(screen.getByLabelText('Inspection note')).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Save assignment' })).toBeEnabled()
+    // Safety officer cannot open /management or /worker/report
+    const { unmount: unmountOfficerMgmt } = render(
+      <MemoryRouter initialEntries={['/management']}>
+        <RouteGroups />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('This role cannot open this area')).toBeInTheDocument()
+    unmountOfficerMgmt()
+
+    const { unmount: unmountOfficerWorker } = render(
+      <MemoryRouter initialEntries={['/worker/report']}>
+        <RouteGroups />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('This role cannot open this area')).toBeInTheDocument()
+    unmountOfficerWorker()
+
+    // Admin cannot open /operations or /worker/report
+    window.localStorage.setItem('shromikshield-demo-role', 'admin')
+    const { unmount: unmountAdminOps } = render(
+      <MemoryRouter initialEntries={['/operations']}>
+        <RouteGroups />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('This role cannot open this area')).toBeInTheDocument()
+    unmountAdminOps()
+
+    render(
+      <MemoryRouter initialEntries={['/worker/report']}>
+        <RouteGroups />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('This role cannot open this area')).toBeInTheDocument()
   })
 })

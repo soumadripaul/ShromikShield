@@ -6,7 +6,6 @@ import {
   Gauge,
   Globe2,
   HardHat,
-  KeyRound,
   Link2,
   MapPinned,
   Repeat2,
@@ -399,39 +398,6 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
                 </p>
               )}
             </form>
-          </CardContent>
-        </Card>
-
-        <Card className="credentials-card">
-          <CardHeader>
-            <CardTitle className="credentials-title">
-              <KeyRound size={17} aria-hidden="true" /> Role Access Credentials
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="credentials-list">
-            {(Object.entries(ROLE_CREDENTIALS) as [UserRole, typeof ROLE_CREDENTIALS['worker']][]).map(([roleKey, info]) => (
-              <div className="credential-item" key={roleKey}>
-                <div className="credential-item-head">
-                  <strong>{info.label}</strong>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setMode('login')
-                      applyRoleCredentials(roleKey)
-                    }}
-                  >
-                    Use credentials
-                  </Button>
-                </div>
-                <p className="credential-desc">{info.description}</p>
-                <div className="credential-values">
-                  <span>Email: <code>{info.email}</code></span>
-                  <span>Password: <code>{info.password}</code></span>
-                </div>
-              </div>
-            ))}
           </CardContent>
         </Card>
       </div>

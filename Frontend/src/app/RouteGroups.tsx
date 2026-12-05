@@ -7,6 +7,8 @@ import {
   Link2,
   LogOut,
   MapPinned,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   ShieldCheck,
   UserCheck,
@@ -54,7 +56,6 @@ const operationsLinks: NavLinkItem[] = [
 
 const adminLinks: NavLinkItem[] = [
   { to: '/management', label: 'Admin console', icon: <UserCheck size={15} />, end: true },
-  ...operationsLinks,
 ]
 
 const workerLinks: NavLinkItem[] = [
@@ -62,23 +63,21 @@ const workerLinks: NavLinkItem[] = [
   { to: '/worker/track', label: 'Track report', icon: <ClipboardList size={15} /> },
 ]
 
-function getRoleNavLinks(role: UserRole): NavLinkItem[] {
-  if (role === 'admin') {
-    return [
-      ...adminLinks,
-      { to: '/worker/report', label: 'Worker portal', icon: <Compass size={15} /> },
-      { to: '/settings', label: 'Settings', icon: <Settings size={15} /> },
-    ]
-  }
-  if (role === 'officer') {
-    return [
-      ...operationsLinks,
-      { to: '/worker/report', label: 'Worker portal', icon: <Compass size={15} /> },
-      { to: '/settings', label: 'Settings', icon: <Settings size={15} /> },
-    ]
-  }
+function getRoleHomeRoute(role: UserRole): string {
+  if (role === 'admin') return '/management'
+  if (role === 'officer') return '/operations'
+  return '/worker/report'
+}
+
+function getNavbarLinks(role: UserRole): NavLinkItem[] {
+  if (role === 'admin') return adminLinks
+  if (role === 'officer') return operationsLinks
+  return workerLinks
+}
+
+function getSidebarLinks(role: UserRole): NavLinkItem[] {
   return [
-    ...workerLinks,
+    ...getNavbarLinks(role),
     { to: '/settings', label: 'Settings', icon: <Settings size={15} /> },
   ]
 }
@@ -120,7 +119,8 @@ function AuthProvider({ children }: { children: ReactNode }) {
 
 function RouteGroupLayout({ group }: { group: RouteGroup }) {
   const navigate = useNavigate()
-  const { role, userName, userEmail, setAuthRole, logout } = useAuth()
+  const { role, userName, userEmail, logout } = useAuth()
+  const [sidebarOpen, setSidebarOpen] = useState(true)
 
   if (group === 'public') {
     return (
@@ -147,11 +147,12 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
     )
   }
 
-  const links = getRoleNavLinks(role)
+  const navbarLinks = getNavbarLinks(role)
+  const sidebarLinks = getSidebarLinks(role)
 
   const roleAllowed =
     group === 'settings'
-    || (group === 'operations' && (role === 'officer' || role === 'admin'))
+    || (group === 'operations' && role === 'officer')
     || (group === 'management' && role === 'admin')
 
   if (!roleAllowed) {
@@ -163,18 +164,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
             <span>Shromik<strong>Shield</strong></span>
           </Link>
           <div className="workspace-role-controls">
-            <label htmlFor="workspace-role" className="workspace-role-label">
-              <span>Role</span>
-              <select
-                id="workspace-role"
-                value={role}
-                onChange={(event) => setAuthRole(event.target.value as UserRole)}
-              >
-                <option value="worker">Worker</option>
-                <option value="officer">Safety officer</option>
-                <option value="admin">Admin</option>
-              </select>
-            </label>
+            <StatusBadge label={`Role: ${DEFAULT_USER_INFO[role].label}`} variant="secondary" />
             <Button variant="ghost" size="sm" onClick={logout}>
               <LogOut size={15} aria-hidden="true" /> Logout
             </Button>
@@ -186,13 +176,13 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
               eyebrow="Restricted access"
               title="This role cannot open this area"
               titleId="permission-title"
-              description="Your current account role does not have permission to view this workspace."
+              description="Your current account role does not have permission to view another role's dashboard."
             />
             <StatusBadge label="Access restricted" variant="destructive" />
-            <p>Switch to an authorized role or sign in with an account that has access to this workspace.</p>
+            <p>Return to your assigned dashboard or log out to sign in with an authorized role.</p>
             <div className="restricted-actions">
-              <Button variant="outline" onClick={() => navigate('/worker/report')}>
-                Go to Worker portal
+              <Button variant="outline" onClick={() => navigate(getRoleHomeRoute(role))}>
+                Go to my dashboard
               </Button>
               <Button onClick={logout}>
                 Sign in with another account
@@ -213,7 +203,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
           <span>Shromik<strong>Shield</strong></span>
         </Link>
         <nav aria-label={`${group} pages`} className="route-group-nav">
-          {links.map((link) => (
+          {navbarLinks.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
@@ -225,18 +215,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
           ))}
         </nav>
         <div className="workspace-role-controls">
-          <label htmlFor="workspace-role" className="workspace-role-label">
-            <span>Role</span>
-            <select
-              id="workspace-role"
-              value={role}
-              onChange={(event) => setAuthRole(event.target.value as UserRole)}
-            >
-              <option value="worker">Worker</option>
-              <option value="officer">Safety officer</option>
-              <option value="admin">Admin</option>
-            </select>
-          </label>
+          <StatusBadge label={DEFAULT_USER_INFO[role].label} variant="secondary" />
           <Button variant="ghost" size="sm" onClick={logout} title="Logout">
             <LogOut size={15} aria-hidden="true" />
             <span className="signout-label">Logout</span>
@@ -244,46 +223,76 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
         </div>
       </header>
 
-      <div className="workspace-with-right-sidebar">
+      <div className={`workspace-with-left-sidebar ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
+        {sidebarOpen ? (
+          <aside className="left-nav-sidebar" aria-label="Workspace quick navigation">
+            <div className="left-sidebar-top-bar">
+              <span className="left-sidebar-section-label">Workspace</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setSidebarOpen(false)}
+                aria-expanded={true}
+                aria-label="Close sidebar"
+                title="Close sidebar"
+              >
+                <PanelLeftClose size={16} aria-hidden="true" />
+              </Button>
+            </div>
+            <div className="left-sidebar-profile">
+              <div className="left-sidebar-avatar" aria-hidden="true">
+                {DEFAULT_USER_INFO[role].label.slice(0, 1)}
+              </div>
+              <div className="left-sidebar-identity">
+                <strong>{userName}</strong>
+                <span>{userEmail}</span>
+                <StatusBadge label={DEFAULT_USER_INFO[role].label} variant="secondary" />
+              </div>
+            </div>
+
+            <div className="left-sidebar-section-label">Navigation</div>
+            <nav className="left-sidebar-nav" aria-label="Sidebar navigation">
+              {sidebarLinks.map((link) => (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  end={link.end}
+                  className={({ isActive }) =>
+                    isActive ? 'left-sidebar-link active' : 'left-sidebar-link'
+                  }
+                >
+                  {link.icon}
+                  <span>{link.label}</span>
+                </NavLink>
+              ))}
+            </nav>
+
+            <div className="left-sidebar-footer">
+              <Button variant="outline" size="sm" className="left-sidebar-logout" onClick={logout}>
+                <LogOut size={15} aria-hidden="true" /> Logout &amp; switch user
+              </Button>
+            </div>
+          </aside>
+        ) : (
+          <div className="collapsed-sidebar-rail">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              onClick={() => setSidebarOpen(true)}
+              aria-expanded={false}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+            >
+              <PanelLeftOpen size={16} aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+
         <main id="route-main-content" className="route-group-content" tabIndex={-1}>
           <Outlet />
         </main>
-
-        <aside className="right-nav-sidebar" aria-label="Workspace quick navigation">
-          <div className="right-sidebar-profile">
-            <div className="right-sidebar-avatar" aria-hidden="true">
-              {DEFAULT_USER_INFO[role].label.slice(0, 1)}
-            </div>
-            <div className="right-sidebar-identity">
-              <strong>{userName}</strong>
-              <span>{userEmail}</span>
-              <StatusBadge label={DEFAULT_USER_INFO[role].label} variant="secondary" />
-            </div>
-          </div>
-
-          <div className="right-sidebar-section-label">Navigation</div>
-          <nav className="right-sidebar-nav" aria-label="Sidebar navigation">
-            {links.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                end={link.end}
-                className={({ isActive }) =>
-                  isActive ? 'right-sidebar-link active' : 'right-sidebar-link'
-                }
-              >
-                {link.icon}
-                <span>{link.label}</span>
-              </NavLink>
-            ))}
-          </nav>
-
-          <div className="right-sidebar-footer">
-            <Button variant="outline" size="sm" className="right-sidebar-logout" onClick={logout}>
-              <LogOut size={15} aria-hidden="true" /> Logout &amp; switch user
-            </Button>
-          </div>
-        </aside>
       </div>
     </div>
   )
@@ -316,9 +325,52 @@ function CasePlaceholder() {
 
 function WorkerRouteGroup() {
   const location = useLocation()
+  const navigate = useNavigate()
+  const { role, logout } = useAuth()
+
   if (location.pathname === '/worker/settings') {
     return <Navigate to="/settings" replace />
   }
+
+  if (role !== 'worker') {
+    return (
+      <div className="route-group-shell">
+        <header className="route-group-header">
+          <Link className="route-group-brand" to="/public">
+            <span className="brand-mark" aria-hidden="true"><ShieldCheck size={18} /></span>
+            <span>Shromik<strong>Shield</strong></span>
+          </Link>
+          <div className="workspace-role-controls">
+            <StatusBadge label={`Role: ${DEFAULT_USER_INFO[role].label}`} variant="secondary" />
+            <Button variant="ghost" size="sm" onClick={logout}>
+              <LogOut size={15} aria-hidden="true" /> Logout
+            </Button>
+          </div>
+        </header>
+        <main className="route-group-content">
+          <section className="route-placeholder" aria-labelledby="worker-permission-title">
+            <PageHeader
+              eyebrow="Restricted access"
+              title="This role cannot open this area"
+              titleId="worker-permission-title"
+              description="Your current account role does not have permission to view another role's dashboard."
+            />
+            <StatusBadge label="Access restricted" variant="destructive" />
+            <p>Return to your assigned dashboard or log out to sign in with an authorized role.</p>
+            <div className="restricted-actions">
+              <Button variant="outline" onClick={() => navigate(getRoleHomeRoute(role))}>
+                Go to my dashboard
+              </Button>
+              <Button onClick={logout}>
+                Sign in with another account
+              </Button>
+            </div>
+          </section>
+        </main>
+      </div>
+    )
+  }
+
   const isKnownWorkerRoute =
     location.pathname === '/worker/report' || location.pathname === '/worker/track'
 
