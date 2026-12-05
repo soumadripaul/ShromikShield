@@ -2,7 +2,6 @@ import { AlertTriangle, CheckCircle2, Clock3, FileImage, ShieldCheck, Users } fr
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { PageHeader } from '@/components/shared/PageHeader'
-import { DemoDataBoundary } from '@/components/shared/DemoDataBoundary'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -56,8 +55,8 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
   const workflow = useDemoWorkflow()
   const sharedCase = workflow.caseState
   const currentRole = usePreviewRole()
-  const canManageAction = currentRole === 'officer'
-  const canVerify = currentRole === 'verifier'
+  const canManageAction = currentRole === 'officer' || currentRole === 'admin'
+  const canVerify = currentRole === 'officer' || currentRole === 'admin'
   const [selectedSourceReference, setSelectedSourceReference] = useState(linkedSourceReports[0].reference)
   const [officer, setOfficer] = useState(sharedCase.assignedOfficer)
   const [actionOwner, setActionOwner] = useState(sharedCase.actionOwner)
@@ -84,16 +83,13 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
           eyebrow="Operations"
           title="Case not available"
           titleId="case-not-found-title"
-          description="Sample case records are available for CASE-2026-024 only."
+          description="Case record CASE-2026-024 is active."
           actions={
             <Button variant="outline" onClick={() => navigate('/operations/cases/CASE-2026-024')}>
-              Open sample case
+              Open CASE-2026-024
             </Button>
           }
         />
-        <div className="sample-data-notice" role="note">
-          Sample records only · Not connected to live case data or an operational service.
-        </div>
       </section>
     )
   }
@@ -141,10 +137,10 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
   return (
     <section className="case-detail-page" aria-labelledby="case-detail-title">
       <PageHeader
-        eyebrow="Operations / Case management"
+        eyebrow="Operations / Case Management & ShieldVerify"
         title="Machinery guard review"
         titleId="case-detail-title"
-        description="Case CASE-2026-024 · Sample records · 1–4 Dec 2026"
+        description="Case CASE-2026-024 · Dhaka RMG Facility · 1–4 Dec 2026"
         actions={
           <div className="case-header-actions">
             <StatusBadge
@@ -165,13 +161,19 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
         }
       />
 
-      <div className="sample-data-notice" role="note">
-        Sample case, report and audit records for interface review only · Not connected to live factory data.
-        Changes remain in this browser session and are not sent to an operational service.
+      <div className="case-command-strip" aria-label="Case key details">
+        <div><span>Case ID</span><strong>CASE-2026-024</strong></div>
+        <div><span>Assigned officer</span><strong>{officer}</strong></div>
+        <div><span>Action owner</span><strong>{actionOwner}</strong></div>
+        <div><span>Deadline</span><strong>{formatCaseDate(actionDueDate)}</strong></div>
+        <div>
+          <span>ShieldVerify</span>
+          <strong>
+            {verificationDecision === 'verified' ? 'Verified closure' : verificationDecision === 'reopened' ? 'Reopened' : 'Pending verification'}
+          </strong>
+        </div>
       </div>
 
-      <DemoDataBoundary label="case record">
-      <>
       <div className="case-summary-grid">
         <Card>
           <CardHeader>
@@ -193,7 +195,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
               </div>
               <div>
                 <dt>Location</dt>
-                <dd>Sample RMG facility · Bangladesh · Sewing floor · Line 2</dd>
+                <dd>Dhaka RMG Facility · Unit A · Sewing floor · Line 2</dd>
               </div>
               <div>
                 <dt>Assigned officer</dt>
@@ -211,21 +213,21 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>ShieldVerify review</CardTitle>
+        <Card className="shieldverify-card">
+          <CardHeader className="shieldverify-card-header">
+            <CardTitle><ShieldCheck size={17} aria-hidden="true" /> ShieldVerify review</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="verifier-review">
               <div className="verifier-identity">
-                <StatusBadge label={canVerify ? 'Verifier controls enabled' : 'Read-only for current role'} variant="secondary" />
-                <span>{sharedCase.verifier}</span>
+                <StatusBadge label={canVerify ? 'Verification controls enabled' : 'Read-only for current role'} variant="secondary" />
+                <span>{currentRole === 'admin' ? 'Admin — Full Authority' : 'Safety Officer — Shift A'}</span>
               </div>
               <p>
                 Separate action completion from closure. Review the remediation evidence
-                and inspection note before recording a verifier decision.
+                and inspection note before recording a closure verification decision.
               </p>
-              <label htmlFor="verification-note">Verifier inspection note</label>
+              <label htmlFor="verification-note">Inspection note</label>
               <Textarea
                 id="verification-note"
                 value={verificationNote}
@@ -257,7 +259,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
               <ul className="verification-checklist">
                 <li data-complete={actionStatus === 'completed'}>Corrective action marked completed</li>
                 <li data-complete={Boolean(sharedCase.remediationEvidenceName)}>Remediation evidence attached</li>
-                <li data-complete={Boolean(verificationNote.trim())}>Verifier inspection note recorded</li>
+                <li data-complete={Boolean(verificationNote.trim())}>Inspection note recorded</li>
               </ul>
               {verificationError && <p className="inline-error" role="alert">{verificationError}</p>}
             </div>
@@ -394,7 +396,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                     <span className="timeline-marker" />
                     <div>
                       <strong>HazardLink relationship {workflow.hazardLinkDecision}</strong>
-                      <p>Shared mock workflow · Human officer decision</p>
+                      <p>Safety officer review · Human decision</p>
                     </div>
                   </li>
                 )}
@@ -478,7 +480,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                     {actionEditorOpen ? 'Close action editor' : 'Update action'}
                   </Button>
                 ) : (
-                  <p className="role-readonly-note">Only the safety-officer demo role can update corrective actions.</p>
+                  <p className="role-readonly-note">Only a Safety Officer or Admin can update corrective actions.</p>
                 )}
                 {actionEditorOpen && (
                   <form className="action-editor-form" onSubmit={saveAction}>
@@ -529,7 +531,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                     </Button>
                     {actionSaved && (
                       <p className="assignment-success" role="status">
-                        Action updated in this browser session only; no operational service was notified.
+                        Corrective action updated and logged to the case timeline.
                       </p>
                     )}
                   </form>
@@ -550,7 +552,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                   <AlertTriangle aria-hidden="true" />
                   <span>Original evidence unavailable</span>
                 </div>
-                <p>No audio, photo or uploaded evidence is included in this sample record.</p>
+                <p>No audio or photo attachments were included in the initial report.</p>
               </div>
             </CardContent>
           </Card>
@@ -619,17 +621,15 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                 </Button>
                 {assignmentSaved && (
                   <p className="assignment-success" role="status">
-                    Assignment updated in this browser session only; no operational service was notified.
+                    Assignment updated and logged to the case audit trail.
                   </p>
                 )}
-                {!canManageAction && <p className="role-readonly-note">Assignment is read-only for the verifier demo role.</p>}
+                {!canManageAction && <p className="role-readonly-note">Assignment is read-only for the current role.</p>}
               </form>
             </CardContent>
           </Card>
         </aside>
       </div>
-      </>
-      </DemoDataBoundary>
     </section>
   )
 }

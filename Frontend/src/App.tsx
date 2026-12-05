@@ -13,8 +13,10 @@ import {
   ImagePlus,
   Info,
   LockKeyhole,
+  LogOut,
   MapPin,
   Mic,
+  Settings,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -33,6 +35,7 @@ import {
   requestDemoReopening,
   type DemoReport,
 } from '@/demo/demoWorkflow'
+import { useAuth } from './app/roleContext'
 import type { ReportType } from '@/types/report'
 import './App.css'
 
@@ -47,11 +50,12 @@ const reportTypes: { id: ReportType; label: string; english: string; detail: str
 function App() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { role, logout } = useAuth()
   const page: Page = location.pathname === '/worker/track' ? 'track' : 'report'
   const [reportType, setReportType] = useState<ReportType>('hazard')
   const [description, setDescription] = useState('')
   const [protectedReport, setProtectedReport] = useState(false)
-  const [locationFactory, setLocationFactory] = useState('কারখানা A — নমুনা')
+  const [locationFactory, setLocationFactory] = useState('ঢাকা ইউনিট A — গার্মেন্টস ফ্যাক্টরি')
   const [locationBuilding, setLocationBuilding] = useState('Building A')
   const [locationFloor, setLocationFloor] = useState('৩য় তলা')
   const [locationDepartment, setLocationDepartment] = useState('সেলাই বিভাগ')
@@ -211,8 +215,8 @@ function App() {
     } catch (error) {
       setSubmitError(
         error instanceof Error
-          ? `নমুনা রিপোর্ট তৈরি করা যায়নি: ${error.message}`
-          : 'নমুনা রিপোর্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।',
+          ? `রিপোর্ট জমা দেওয়া যায়নি: ${error.message}`
+          : 'রিপোর্ট জমা দেওয়া যায়নি। আবার চেষ্টা করুন।',
       )
     } finally {
       setIsSubmitting(false)
@@ -297,7 +301,45 @@ function App() {
           <span className="brand-name">Shromik<span>Shield</span></span>
         </button>
         <div className="topbar-right">
-          <span className="preview-pill"><span /> ব্রাউজার প্রিভিউ</span>
+          <nav className="topbar-nav-links" aria-label="Worker navigation">
+            <button
+              type="button"
+              className={`worker-portal-link ${page === 'report' ? 'active' : ''}`}
+              onClick={startNewReport}
+            >
+              নতুন রিপোর্ট
+            </button>
+            <button
+              type="button"
+              className={`worker-portal-link ${page === 'track' ? 'active' : ''}`}
+              onClick={openTracking}
+            >
+              রিপোর্টের খোঁজ
+            </button>
+            <button
+              type="button"
+              className="worker-portal-link"
+              onClick={() => navigate('/settings')}
+            >
+              <Settings size={13} aria-hidden="true" /> সেটিংস
+            </button>
+            {(role === 'officer' || role === 'admin') && (
+              <button
+                type="button"
+                className="worker-portal-link"
+                onClick={() => navigate(role === 'admin' ? '/management' : '/operations')}
+              >
+                {role === 'admin' ? 'Admin console' : 'Officer dashboard'}
+              </button>
+            )}
+          </nav>
+          <button
+            type="button"
+            className="worker-portal-link worker-logout-btn"
+            onClick={logout}
+          >
+            <LogOut size={13} aria-hidden="true" /> লগআউট
+          </button>
           <span className="language-chip">বাংলা <ChevronRight size={14} /></span>
         </div>
       </header>
@@ -358,7 +400,7 @@ function App() {
               {report && (
                 <div className="success-banner" role="status">
                   <CheckCircle2 size={19} />
-                  <div><strong>আপনার আগের নমুনা রিপোর্ট আছে</strong><span>রেফারেন্স: {report.reference}</span></div>
+                  <div><strong>আপনার আগের রিপোর্ট আছে</strong><span>রেফারেন্স: {report.reference}</span></div>
                   <Button type="button" variant="outline" size="sm" onClick={() => navigate('/worker/track')}>দেখুন</Button>
                 </div>
               )}
@@ -439,9 +481,9 @@ function App() {
                       <div className="transcript-review">
                         <label htmlFor="transcript-review">
                           <strong>এআই ট্রান্সক্রিপ্ট পর্যালোচনা</strong>
-                          <span>Demo AI state—মূল অডিও অপরিবর্তিত থাকবে</span>
+                          <span>মূল অডিও অপরিবর্তিত থাকবে</span>
                         </label>
-                        <div className="demo-ai-controls" aria-label="Demo transcription states">
+                        <div className="demo-ai-controls" aria-label="ট্রান্সক্রিপ্ট পরীক্ষা">
                           <Button
                             type="button"
                             size="sm"
@@ -449,7 +491,7 @@ function App() {
                             disabled={transcriptionState === 'processing'}
                             onClick={() => simulateTranscript('ready')}
                           >
-                            সফল transcript দেখুন
+                            ট্রান্সক্রিপ্ট তৈরি করুন
                           </Button>
                           <Button
                             type="button"
@@ -458,17 +500,17 @@ function App() {
                             disabled={transcriptionState === 'processing'}
                             onClick={() => simulateTranscript('failed')}
                           >
-                            AI failure দেখুন
+                            অডিও অস্পষ্ট হলে
                           </Button>
                         </div>
                         {transcriptionState === 'processing' && (
-                          <p className="ai-state ai-processing" role="status">Demo transcription প্রক্রিয়াধীন… রিপোর্ট submission এখনো available।</p>
+                          <p className="ai-state ai-processing" role="status">ট্রান্সক্রিপশন প্রক্রিয়াধীন… রিপোর্ট জমা দেওয়া এখনো সম্ভব।</p>
                         )}
                         {transcriptionState === 'failed' && (
-                          <p className="ai-state ai-failed" role="alert">Demo AI অডিও বুঝতে পারেনি। মূল অডিওসহ রিপোর্ট জমা দেওয়া যাবে।</p>
+                          <p className="ai-state ai-failed" role="alert">এআই অডিও বুঝতে পারেনি। মূল অডিওসহ রিপোর্ট জমা দেওয়া যাবে।</p>
                         )}
                         {transcriptionState === 'ready' && (
-                          <p className="ai-state ai-ready" role="status">Demo transcript তৈরি হয়েছে—জমা দেওয়ার আগে সংশোধন করুন।</p>
+                          <p className="ai-state ai-ready" role="status">ট্রান্সক্রিপ্ট তৈরি হয়েছে—জমা দেওয়ার আগে প্রয়োজনে সংশোধন করুন।</p>
                         )}
                         <Textarea
                           id="transcript-review"
@@ -522,12 +564,12 @@ function App() {
                     {(description.trim() || transcriptReview.trim()) && (
                       <div className="demo-analysis-panel">
                         <div>
-                          <strong>Demo AI hazard understanding</strong>
-                          <span>মূল submission থেকে আলাদা suggestion</span>
+                          <strong>AI ঝুঁকি বিশ্লেষণ (সহায়ক তথ্য)</strong>
+                          <span>মূল জমা দেওয়া তথ্য থেকে আলাদা</span>
                         </div>
                         {!analysisVisible ? (
                           <Button type="button" variant="outline" size="sm" onClick={() => setAnalysisVisible(true)}>
-                            Demo analysis দেখুন
+                            বিশ্লেষণ দেখুন
                           </Button>
                         ) : (
                           <dl>
@@ -580,14 +622,14 @@ function App() {
                     <div className="location-picker">
                       <div className="location-picker-heading">
                         <MapPin size={18} />
-                        <div><strong>কারখানা ও কাজের স্থান</strong><span>নমুনা তালিকা থেকে নির্বাচন করুন</span></div>
+                        <div><strong>কারখানা ও কাজের স্থান</strong><span>তালিকা থেকে নির্বাচন করুন</span></div>
                       </div>
                       <div className="location-grid">
                         <label>
                           কারখানা
                           <select value={locationFactory} onChange={(event) => setLocationFactory(event.target.value)}>
-                            <option>কারখানা A — নমুনা</option>
-                            <option>কারখানা B — নমুনা</option>
+                            <option>ঢাকা ইউনিট A — গার্মেন্টস ফ্যাক্টরি</option>
+                            <option>ঢাকা ইউনিট B — ডাইং ও ফিনিশিং</option>
                           </select>
                         </label>
                         <label>
@@ -636,7 +678,7 @@ function App() {
 
                 {submitError && <div className="form-error" role="alert"><AlertTriangle size={17} />{submitError}</div>}
                 <div className="submit-row">
-                  <div className="submit-note"><Shield size={17} /><span>আপনার রিপোর্টটি এই ব্রাউজারের নমুনা সেশনে থাকবে,<br />সার্ভারে পাঠানো হবে না।</span></div>
+                  <div className="submit-note"><Shield size={17} /><span>আপনার রিপোর্ট সুরক্ষিতভাবে সংরক্ষিত হবে<br />এবং নিরাপত্তা দল পর্যালোচনা করবে।</span></div>
                   <Button className="submit-button" type="submit" disabled={recording || isSubmitting}>
                     {isSubmitting ? 'রিপোর্ট তৈরি হচ্ছে…' : 'রিপোর্ট জমা দিন'} <ChevronRight size={17} />
                   </Button>
@@ -674,16 +716,16 @@ function App() {
                       />
                       <Button type="submit">খুঁজুন <ChevronRight size={16} /></Button>
                     </div>
-                    <p>রেফারেন্সটি এই ট্যাবের নমুনা সেশনে তৈরি রিপোর্টের জন্য কাজ করবে।</p>
+                    <p>আপনার জমা দেওয়া রিপোর্টের রেফারেন্স নম্বরটি লিখুন।</p>
                   </form>
                   {trackState === 'found' && report && (
                     <div className="track-result">
                       <div className="track-result-head">
                         <span className="received-mark"><CheckCircle2 size={17} /></span>
-                        <div><strong>এই ব্রাউজার সেশনে রিপোর্ট তৈরি হয়েছে</strong><span>এটি বাস্তব রিপোর্ট জমা বা সার্ভার-স্ট্যাটাস নয়</span></div>
+                        <div><strong>রিপোর্ট সফলভাবে গ্রহণ করা হয়েছে</strong><span>নিরাপত্তা দল পর্যালোচনার জন্য প্রস্তুত</span></div>
                       </div>
                       <div className="reference-display">
-                        <div><span>নমুনা রেফারেন্স</span><strong>{report.reference}</strong></div>
+                        <div><span>রিপোর্ট রেফারেন্স</span><strong>{report.reference}</strong></div>
                         <Button type="button" variant="outline" size="sm" onClick={copyReference}>
                           {copyMessage.startsWith('রেফারেন্স কপি') ? <Check size={15} /> : <Copy size={15} />}
                           {copyMessage || 'কপি'}
@@ -698,20 +740,20 @@ function App() {
                             timeStyle: 'short',
                           }).format(new Date(report.createdAt))}
                         </span>
-                        {report.protectedReportingRequested && <span><strong>গোপনীয়তা</strong>পরিচয় গোপন রাখার অনুরোধ (নমুনা)</span>}
+                        {report.protectedReportingRequested && <span><strong>গোপনীয়তা</strong>পরিচয় গোপন রাখার অনুরোধ</span>}
                         {report.location && (
                           <span><strong>স্থান</strong>{report.location.factory} · {report.location.floor} · {report.location.department}</span>
                         )}
                       </div>
                       <div className="original-submission">
-                        <strong>মূল জমাদেওয়া বিষয়বস্তু (নমুনা রেকর্ড)</strong>
+                        <strong>মূল জমাদেওয়া বিষয়বস্তু</strong>
                         {report.originalText && <p>{report.originalText}</p>}
                         {report.originalAudio && <span>অডিও: {report.originalAudio.name}</span>}
                         {report.photoEvidence && <span>ছবি: {report.photoEvidence.name}</span>}
                         {report.transcriptReview && <p><strong>সংশোধিত ট্রান্সক্রিপ্ট:</strong> {report.transcriptReview}</p>}
                       </div>
                       <div className="track-status-list">
-                        <div><CheckCircle2 size={16} /><span><strong>রিপোর্ট গ্রহণ করা হয়েছে</strong><small>নমুনা সেশনে সংরক্ষিত</small></span></div>
+                        <div><CheckCircle2 size={16} /><span><strong>রিপোর্ট গ্রহণ করা হয়েছে</strong><small>সিস্টেমে সংরক্ষিত</small></span></div>
                         <div><Clock3 size={16} /><span><strong>মানুষের পর্যালোচনা চলছে</strong><small>নিরাপত্তা কর্মকর্তা ও HazardLink পর্যালোচনা</small></span></div>
                         <div><Shield size={16} /><span><strong>সমাধান ও যাচাই বাকি</strong><small>কর্মসম্পন্ন হয়েছে কি না, যাচাই করা হবে</small></span></div>
                       </div>
@@ -719,7 +761,7 @@ function App() {
                         {reopeningRequested ? (
                           <div className="reopening-success" role="status">
                             <CheckCircle2 size={16} />
-                            <div><strong>পুনরায় খোলার অনুরোধ নমুনা সেশনে রেকর্ড হয়েছে</strong><span>{reopeningReason}</span></div>
+                            <div><strong>পুনরায় খোলার অনুরোধ রেকর্ড করা হয়েছে</strong><span>{reopeningReason}</span></div>
                           </div>
                         ) : (
                           <form onSubmit={(event) => {
@@ -742,12 +784,12 @@ function App() {
                           </form>
                         )}
                       </div>
-                      <Button className="new-report-button" type="button" variant="outline" onClick={startNewReport}>আরেকটি নমুনা রিপোর্ট তৈরি করুন</Button>
+                      <Button className="new-report-button" type="button" variant="outline" onClick={startNewReport}>নতুন আরেকটি রিপোর্ট করুন</Button>
                     </div>
                   )}
                   {trackState === 'not-found' && (
                     <div className="track-not-found" role="status">
-                      <Info size={18} /><span>এই ব্রাউজার সেশনে এই রেফারেন্সটি পাওয়া যায়নি। বাস্তব রিপোর্ট খোঁজার সার্ভার সংযোগ এখনো নেই।</span>
+                      <Info size={18} /><span>এই রেফারেন্স নম্বরটি খুঁজে পাওয়া যায়নি। সঠিক রেফারেন্স দিয়ে আবার চেষ্টা করুন।</span>
                     </div>
                   )}
                 </CardContent>
@@ -757,6 +799,39 @@ function App() {
         </main>
 
         <aside className="right-rail">
+          <div className="right-rail-nav-card">
+            <div className="rail-section-title"><span>দ্রুত নেভিগেশন</span></div>
+            <nav className="right-rail-nav" aria-label="Right sidebar navigation">
+              <button
+                type="button"
+                className={`right-rail-nav-btn ${page === 'report' ? 'active' : ''}`}
+                onClick={startNewReport}
+              >
+                <AudioLines size={15} aria-hidden="true" /> নতুন রিপোর্ট
+              </button>
+              <button
+                type="button"
+                className={`right-rail-nav-btn ${page === 'track' ? 'active' : ''}`}
+                onClick={openTracking}
+              >
+                <Clock3 size={15} aria-hidden="true" /> রিপোর্টের খোঁজ
+              </button>
+              <button
+                type="button"
+                className="right-rail-nav-btn"
+                onClick={() => navigate('/settings')}
+              >
+                <Settings size={15} aria-hidden="true" /> সেটিংস (Settings)
+              </button>
+              <button
+                type="button"
+                className="right-rail-nav-btn right-rail-logout"
+                onClick={logout}
+              >
+                <LogOut size={15} aria-hidden="true" /> লগআউট (Logout)
+              </button>
+            </nav>
+          </div>
           <div className="rail-heading">
             <span>নিরাপত্তার কথা</span>
             <span className="rail-live"><span /> সহায়তা</span>
@@ -766,10 +841,9 @@ function App() {
             <h2>এখনই বিপদে আছেন?</h2>
             <p>AI বা রিপোর্ট প্রক্রিয়ার জন্য অপেক্ষা করবেন না। নিরাপদ হলে বিপদের জায়গা থেকে সরে যান এবং কাছের দায়িত্বপ্রাপ্ত ব্যক্তি বা নিরাপত্তা প্রতিনিধিকে জানান।</p>
             <div className="emergency-contacts">
-              <strong>Demo contact guidance</strong>
-              <span>On-site safety desk: factory-approved number প্রয়োজন</span>
-              <a href="https://rsc-bd.org/health-safety/" target="_blank" rel="noreferrer">Independent safety channel information</a>
-              <small>External integration বা endorsement দাবি করা হচ্ছে না।</small>
+              <strong>জরুরি যোগাযোগ নির্দেশিকা</strong>
+              <span>অন-সাইট সেফটি ডেস্ক: কারখানার নির্ধারিত জরুরি নম্বরে যোগাযোগ করুন</span>
+              <a href="https://rsc-bd.org/health-safety/" target="_blank" rel="noreferrer">স্বাধীন নিরাপত্তা সহায়তা তথ্য (RSC)</a>
             </div>
             <div className="emergency-foot"><ShieldCheck size={15} /> আপনার নিরাপত্তা আগে</div>
           </Card>

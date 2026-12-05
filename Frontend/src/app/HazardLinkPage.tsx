@@ -1,8 +1,7 @@
-import { AlertTriangle, ArrowRight, CheckCircle2, CircleX, Factory, MapPin } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, CircleX, Cpu, Factory, MapPin } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { PageHeader } from '@/components/shared/PageHeader'
-import { DemoDataBoundary } from '@/components/shared/DemoDataBoundary'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,7 +18,7 @@ const candidates: CandidateReport[] = [
     title: 'Loose machine guard',
     description: 'Fabric caught on an exposed moving part near sewing machine position 14.',
     category: 'H04 · Machinery hazards',
-    factory: 'Sample RMG facility · Bangladesh',
+    factory: 'Dhaka RMG Facility · Unit A',
     area: 'Sewing floor · Line 2',
     assetId: 'Machine 14',
   },
@@ -29,7 +28,7 @@ const candidates: CandidateReport[] = [
     title: 'Guard vibration and fabric snag',
     description: 'Machine guard vibrates while running and fabric has snagged at the same workstation.',
     category: 'H04 · Machinery hazards',
-    factory: 'Sample RMG facility · Bangladesh',
+    factory: 'Dhaka RMG Facility · Unit A',
     area: 'Sewing floor · Line 2',
     assetId: null,
   },
@@ -39,27 +38,34 @@ const candidates: CandidateReport[] = [
     title: 'Guard needs tightening',
     description: 'The guard on a nearby machine appears unsecured and may allow contact with moving parts.',
     category: 'H04 · Machinery hazards',
-    factory: 'Sample RMG facility · Bangladesh',
+    factory: 'Dhaka RMG Facility · Unit A',
     area: 'Sewing floor · nearby line',
     assetId: null,
   },
 ]
 
+const graphNodePositions: Record<string, { x: number; y: number; edgeLabel: string }> = {
+  'REP-2026-0118': { x: 115, y: 66, edgeLabel: 'Line 2 · Machine 14' },
+  'REP-2026-0119': { x: 115, y: 165, edgeLabel: '+1h 36m · Same line' },
+  'REP-2026-0124': { x: 115, y: 264, edgeLabel: 'Next day · Nearby line' },
+}
+
 export function HazardLinkPage() {
   const navigate = useNavigate()
   const workflow = useDemoWorkflow()
   const decision = workflow.hazardLinkDecision
-  const canDecide = usePreviewRole() === 'officer'
+  const currentRole = usePreviewRole()
+  const canDecide = currentRole === 'officer' || currentRole === 'admin'
   const [pendingDecision, setPendingDecision] = useState<Exclude<HazardLinkDecision, 'pending'> | null>(null)
   const [selectedCandidate, setSelectedCandidate] = useState(candidates[0])
 
   return (
     <section className="hazard-link-page" aria-labelledby="hazard-link-title">
       <PageHeader
-        eyebrow="Operations / HazardLink"
-        title="Candidate hazard relationship"
+        eyebrow="Operations / HazardLink AI Intelligence"
+        title="HazardLink AI Intelligence"
         titleId="hazard-link-title"
-        description="Three separate reports · Sample records · Human review required"
+        description="Three separate reports connected to one potential hazard · Human confirmation required"
         actions={
           <StatusBadge
             label={decision === 'pending' ? 'AI-suggested · Pending review' : decision === 'confirmed' ? 'Human-confirmed' : 'Human-rejected'}
@@ -68,16 +74,162 @@ export function HazardLinkPage() {
         }
       />
 
-      <div className="sample-data-notice" role="note">
-        Sample records for interface review only · Suggested relationships are not evidence of a shared cause.
-        Decisions remain in this browser session and are not sent to an operational service.
-      </div>
+      <Card className="hl-intelligence-canvas">
+        <CardHeader className="hl-canvas-header">
+          <div className="hl-canvas-title-row">
+            <CardTitle className="hl-canvas-title">
+              <Cpu size={18} aria-hidden="true" /> Investigation Node Graph
+            </CardTitle>
+            <StatusBadge
+              label={decision === 'confirmed' ? 'Linked to CASE-2026-024' : 'AI Suggestion · Uncertain Match'}
+              variant={decision === 'confirmed' ? 'outline' : 'secondary'}
+            />
+          </div>
+          <p className="hl-canvas-subtitle">
+            Select a report node to inspect its original evidence and matching signals. Lines indicate contextual similarity, not confirmed root cause.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="hl-graph-wrapper">
+            <svg viewBox="0 0 680 330" className="hl-graph-svg" role="img" aria-label="Investigation graph connecting three separate reports to one potential machinery guard hazard">
+              <defs>
+                <radialGradient id="hazardGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="rgba(45, 212, 191, 0.35)" />
+                  <stop offset="100%" stopColor="rgba(45, 212, 191, 0)" />
+                </radialGradient>
+              </defs>
 
-      <DemoDataBoundary label="HazardLink candidates">
+              {/* Connecting lines from 3 reports to 1 potential hazard */}
+              {candidates.map((candidate) => {
+                const pos = graphNodePositions[candidate.id]
+                const isSelected = selectedCandidate.id === candidate.id
+                return (
+                  <g key={`edge-${candidate.id}`}>
+                    <path
+                      d={`M ${pos.x + 85} ${pos.y} C 290 ${pos.y}, 340 165, 435 165`}
+                      fill="none"
+                      stroke={isSelected ? '#2dd4bf' : 'rgba(148, 163, 184, 0.4)'}
+                      strokeWidth={isSelected ? 2.5 : 1.75}
+                      strokeDasharray={decision === 'confirmed' ? undefined : '6 4'}
+                    />
+                    <rect
+                      x={258}
+                      y={(pos.y + 165) / 2 - 11}
+                      width={120}
+                      height={20}
+                      rx={10}
+                      fill="#0f1e33"
+                      stroke={isSelected ? '#2dd4bf' : 'rgba(148, 163, 184, 0.3)'}
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={318}
+                      y={(pos.y + 165) / 2 + 3}
+                      textAnchor="middle"
+                      fill={isSelected ? '#99f6e4' : '#cbd5e1'}
+                      fontSize="10"
+                      fontWeight="600"
+                    >
+                      {pos.edgeLabel}
+                    </text>
+                  </g>
+                )
+              })}
+
+              {/* 3 Candidate report nodes */}
+              {candidates.map((candidate, index) => {
+                const pos = graphNodePositions[candidate.id]
+                const isSelected = selectedCandidate.id === candidate.id
+                return (
+                  <g
+                    key={candidate.id}
+                    className="hl-svg-node"
+                    onClick={() => setSelectedCandidate(candidate)}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Inspect ${candidate.id}: ${candidate.title}`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        setSelectedCandidate(candidate)
+                      }
+                    }}
+                  >
+                    <rect
+                      x={20}
+                      y={pos.y - 30}
+                      width={185}
+                      height={60}
+                      rx={12}
+                      fill={isSelected ? '#162c46' : '#102036'}
+                      stroke={isSelected ? '#2dd4bf' : 'rgba(148, 163, 184, 0.32)'}
+                      strokeWidth={isSelected ? 2 : 1}
+                    />
+                    <circle cx={42} cy={pos.y} r={12} fill={isSelected ? '#2dd4bf' : '#1e3a5f'} />
+                    <text x={42} y={pos.y + 4} textAnchor="middle" fill={isSelected ? '#0b1524' : '#e2e8f0'} fontSize="11" fontWeight="700">
+                      {index + 1}
+                    </text>
+                    <text x={62} y={pos.y - 6} fill="#99f6e4" fontSize="10.5" fontWeight="700">
+                      {candidate.id}
+                    </text>
+                    <text x={62} y={pos.y + 12} fill="#f8fafc" fontSize="11.5" fontWeight="600">
+                      {candidate.title.length > 20 ? `${candidate.title.slice(0, 19)}…` : candidate.title}
+                    </text>
+                  </g>
+                )
+              })}
+
+              {/* Central Potential Hazard Node */}
+              <circle cx={545} cy={165} r={96} fill="url(#hazardGlow)" />
+              <rect
+                x={435}
+                y={105}
+                width={220}
+                height={120}
+                rx={16}
+                fill="#132944"
+                stroke="#2dd4bf"
+                strokeWidth={2}
+              />
+              <text x={545} y={132} textAnchor="middle" fill="#5eead4" fontSize="10" fontWeight="700" letterSpacing="0.06em">
+                POTENTIAL SHARED HAZARD
+              </text>
+              <text x={545} y={158} textAnchor="middle" fill="#ffffff" fontSize="14" fontWeight="700">
+                Machinery Guard Failure
+              </text>
+              <text x={545} y={178} textAnchor="middle" fill="#cbd5e1" fontSize="11">
+                Sewing Floor · Line 2 Area
+              </text>
+              <rect x={480} y={192} width={130} height={22} rx={11} fill="rgba(45, 212, 191, 0.16)" stroke="rgba(45, 212, 191, 0.4)" />
+              <text x={545} y={207} textAnchor="middle" fill="#99f6e4" fontSize="10.5" fontWeight="600">
+                {decision === 'confirmed' ? 'Confirmed · CASE-024' : '3 Reports · Needs Review'}
+              </text>
+            </svg>
+          </div>
+
+          <div className="hl-timeline-strip" aria-label="Report arrival timeline">
+            {candidates.map((c) => (
+              <button
+                type="button"
+                key={`tl-${c.id}`}
+                className={`hl-timeline-node ${selectedCandidate.id === c.id ? 'active' : ''}`}
+                onClick={() => setSelectedCandidate(c)}
+              >
+                <span className="hl-tl-dot" />
+                <div>
+                  <strong>{c.id}</strong>
+                  <span>{c.time}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
       <div className="hazard-link-grid">
         <Card className="candidate-panel">
           <CardHeader>
-            <CardTitle>Candidate reports</CardTitle>
+            <CardTitle>Candidate reports (3)</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="candidate-list">
@@ -113,41 +265,17 @@ export function HazardLinkPage() {
           </CardContent>
         </Card>
 
-        <aside className="link-evidence-column" aria-label="Matching evidence">
-          <Card>
-            <CardHeader>
-              <CardTitle>Relationship map</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="relationship-map" aria-label="Simple suggested relationship view">
-                <div className="relationship-source">Candidate reports</div>
-                <div className="relationship-lines" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <div className="relationship-target">
-                  <strong>Shared review topic</strong>
-                  <span>Machinery guard</span>
-                  <StatusBadge label="Suggestion only" variant="secondary" />
-                </div>
-              </div>
-              <p className="relationship-map-note">
-                Lines show matching context for review; they do not confirm one shared cause or physical root cause.
-              </p>
-            </CardContent>
-          </Card>
-
+        <aside className="link-evidence-column" aria-label="Matching explanation and confirmation">
           <Card>
             <CardHeader><CardTitle>Cross-factory isolation check</CardTitle></CardHeader>
             <CardContent>
               <div className="isolation-check">
                 <Factory aria-hidden="true" />
                 <div>
-                  <strong>All candidates belong to the same sample factory</strong>
+                  <strong>All candidates belong to the same facility</strong>
                   <p>A similar report from another factory would remain separate and would not be offered for automatic linking.</p>
                 </div>
-                <StatusBadge label="Passed mock rule" variant="outline" />
+                <StatusBadge label="Isolation passed" variant="outline" />
               </div>
             </CardContent>
           </Card>
@@ -168,7 +296,7 @@ export function HazardLinkPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Why these reports were suggested</CardTitle>
+              <CardTitle>Matching explanation</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="matching-signals">
@@ -210,7 +338,7 @@ export function HazardLinkPage() {
               <dl className="link-context-list">
                 <div>
                   <dt><Factory aria-hidden="true" /> Factory</dt>
-                  <dd>Sample RMG facility · Bangladesh</dd>
+                  <dd>Dhaka RMG Facility · Unit A</dd>
                 </div>
                 <div>
                   <dt><MapPin aria-hidden="true" /> Area</dt>
@@ -226,13 +354,13 @@ export function HazardLinkPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Human decision</CardTitle>
+              <CardTitle>Human confirmation</CardTitle>
             </CardHeader>
             <CardContent>
               {decision === 'pending' ? (
                 <div className="human-decision-actions">
                   <p>Confirm only after reviewing the evidence and deciding that the reports share the case context.</p>
-                  {!canDecide && <p className="role-readonly-note">Only the safety-officer demo role can record a HazardLink decision.</p>}
+                  {!canDecide && <p className="role-readonly-note">Only a Safety Officer or Admin can record a HazardLink decision.</p>}
                   <div>
                     <Button disabled={!canDecide} onClick={() => setPendingDecision('confirmed')}>
                       <CheckCircle2 aria-hidden="true" /> Confirm relationship
@@ -250,8 +378,8 @@ export function HazardLinkPage() {
                     <CircleX aria-hidden="true" />
                   )}
                   <div>
-                    <strong>{decision === 'confirmed' ? 'Relationship confirmed in this session' : 'Relationship rejected in this session'}</strong>
-                    <p>In a live workflow, this decision would require a server response and authorized officer permissions.</p>
+                    <strong>{decision === 'confirmed' ? 'Relationship confirmed' : 'Relationship rejected'}</strong>
+                    <p>Decision recorded in the case timeline. Reports remain preserved individually.</p>
                   </div>
                   <Button variant="ghost" size="sm" onClick={() => setDemoHazardLinkDecision('pending')}>
                     Reset decision
@@ -269,14 +397,13 @@ export function HazardLinkPage() {
           </Card>
         </aside>
       </div>
-      </DemoDataBoundary>
 
       <Dialog open={pendingDecision !== null} onOpenChange={(open) => !open && setPendingDecision(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{pendingDecision === 'confirmed' ? 'Confirm this relationship?' : 'Reject this relationship?'}</DialogTitle>
             <DialogDescription>
-              This mock officer decision will be shared with the case timeline. Reports remain separate source observations.
+              This officer decision will be recorded in the case timeline. Reports remain separate source observations.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

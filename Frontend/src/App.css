@@ -12,7 +12,9 @@
 .brand-mark { width: 36px; height: 36px; border-radius: 12px; background: #e6f4ee; color: #13745a; display: grid; place-items: center; }
 .brand-name { color: #163a32; font-size: 19px; font-weight: 750; letter-spacing: -.65px; }
 .brand-name span { color: #208469; }
-.topbar-right { display: flex; align-items: center; gap: 22px; }
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+.worker-portal-link { border: 1px solid #e2eae7; border-radius: 999px; background: #fafcfb; color: #364d46; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 140ms ease, border-color 140ms ease; }
+.worker-portal-link:hover { background: #eff5f3; border-color: #c7d9d3; }
 .preview-pill,.language-chip { display: inline-flex; align-items: center; gap: 8px; color: #667a74; font-size: 12px; }
 .preview-pill { padding: 7px 10px; border: 1px solid #e6ece9; border-radius: 999px; background: #fafcfb; }
 .preview-pill>span,.eyebrow-dot,.rail-live>span { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d4903c; }
@@ -470,4 +472,88 @@
 
 .skip-link:focus {
   transform: translateY(0);
+}
+
+.topbar-nav-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.worker-portal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.worker-portal-link.active {
+  background: #eaf5f0;
+  border-color: #9ecbb9;
+  color: #166c54;
+}
+
+.worker-logout-btn {
+  border-color: #eed6d4;
+  color: #9b3730;
+}
+
+.worker-logout-btn:hover {
+  background: #fff4f2;
+  border-color: #e4b7b3;
+}
+
+.right-rail-nav-card {
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e8eeeb;
+}
+
+.right-rail-nav {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.right-rail-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #e5ece8;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #364d46;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.right-rail-nav-btn:hover {
+  background: #f2f7f4;
+  border-color: #c7d9d3;
+}
+
+.right-rail-nav-btn.active {
+  background: #eaf5f0;
+  border-color: #9ecbb9;
+  color: #166c54;
+}
+
+.right-rail-logout {
+  color: #9b3730;
+  border-color: #eed6d4;
+}
+
+.right-rail-logout:hover {
+  background: #fff4f2;
+  border-color: #e4b7b3;
+}
+
+@media (max-width: 820px) {
+  .topbar-nav-links {
+    display: none;
+  }
 }

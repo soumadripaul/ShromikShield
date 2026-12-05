@@ -47,7 +47,7 @@ Exact URL strings are implementation choices; the logical route groups are requi
 | Management | `/management` | Management & Impact dashboard | Management |
 
 The backend must define the exact permission matrix. Frontend route guards are a usability layer, not a substitute for API authorization.
-The current frontend scaffold renders placeholders for unimplemented pages and does not provide authentication or authorization. The root route redirects to `/worker/report` to preserve the existing worker demo entry point.
+The current frontend scaffold renders placeholders for unimplemented pages and does not provide authentication or authorization. The root route opens the public landing page; visitors can continue to login or use the visible demo entry points.
 
 ## 4. Component hierarchy
 

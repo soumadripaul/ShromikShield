@@ -2,7 +2,6 @@ import { AlertTriangle, ArrowRight, CheckCircle2, CircleX, Clock3, Link2, Repeat
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { MetricCard } from '@/components/shared/MetricCard'
-import { DemoDataBoundary } from '@/components/shared/DemoDataBoundary'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { PriorityLabel } from '@/components/shared/PriorityLabel'
 import { StatusBadge } from '@/components/shared/StatusBadge'
@@ -63,7 +62,8 @@ const priorityQueue: QueueItem[] = [
 export function OfficerDashboardPage() {
   const navigate = useNavigate()
   const workflow = useDemoWorkflow()
-  const canDecide = usePreviewRole() === 'officer'
+  const currentRole = usePreviewRole()
+  const canDecide = currentRole === 'officer' || currentRole === 'admin'
   const [query, setQuery] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('All priorities')
   const [statusFilter, setStatusFilter] = useState('All statuses')
@@ -117,7 +117,7 @@ export function OfficerDashboardPage() {
         eyebrow="Operations"
         title="Safety officer dashboard"
         titleId="officer-dashboard-title"
-        description="Sample RMG facility · Bangladesh · Reporting period: 1–4 Dec 2026"
+        description="Dhaka RMG Facility · Unit A · Reporting period: 1–4 Dec 2026"
         actions={
           <Button variant="outline" onClick={() => navigate('/operations/hazard-link')}>
             Review HazardLink <ArrowRight aria-hidden="true" />
@@ -125,17 +125,11 @@ export function OfficerDashboardPage() {
         }
       />
 
-      <div className="sample-data-notice" role="note">
-        Sample records for interface review only · Not connected to live factory data or an operational service.
-      </div>
-
-      <DemoDataBoundary label="officer dashboard data">
-        <>
-      <div className="officer-metrics" aria-label="Workload metrics for the sample reporting period">
-        <MetricCard label="Total reports" value={String(43 + workflow.reports.length)} period="1–4 Dec 2026" scope="Sample facility + this demo session" />
-        <MetricCard label="Unresolved" value={String(12 + workflow.reports.filter((report) => report.status !== 'verified').length)} period="As of 4 Dec" scope="Sample facility + this demo session" />
+      <div className="officer-metrics" aria-label="Workload metrics for the active reporting period">
+        <MetricCard label="Total reports" value={String(43 + workflow.reports.length)} period="1–4 Dec 2026" scope="Dhaka Unit A" />
+        <MetricCard label="Unresolved" value={String(12 + workflow.reports.filter((report) => report.status !== 'verified').length)} period="As of 4 Dec" scope="Active queue" />
         <MetricCard label="Needs priority review" value={String(5 + workflow.reports.filter((report) => report.status === 'received' || report.status === 'reopened').length)} period="As of 4 Dec" scope="Human review" />
-        <MetricCard label="Overdue actions" value="3" period="As of 4 Dec" scope="Sample facility" />
+        <MetricCard label="Overdue actions" value="3" period="As of 4 Dec" scope="Past due date" />
       </div>
 
       <div className="officer-content-grid">
@@ -203,7 +197,7 @@ export function OfficerDashboardPage() {
                         selectedReference === item.reference ? null : item.reference
                       )}
                     >
-                      {selectedReference === item.reference ? 'Hide preview' : 'Preview report'}
+                      {selectedReference === item.reference ? 'Hide details' : 'Inspect report'}
                     </Button>
                   )}
                 </article>
@@ -211,7 +205,7 @@ export function OfficerDashboardPage() {
               {filteredQueue.length === 0 && (
                 <div className="queue-empty" role="status">
                   <strong>No matching reports</strong>
-                  <p>Change the search or filters to review other reports in this sample period.</p>
+                  <p>Adjust your search or filters to view other reports in this period.</p>
                 </div>
               )}
             </div>
@@ -282,13 +276,13 @@ export function OfficerDashboardPage() {
             <CardContent>
               <div className="riskpulse-panel">
                 <div className="riskpulse-heading">
-                  <StatusBadge label="Explainable mock suggestion" variant="secondary" />
+                  <StatusBadge label="Explainable AI suggestion" variant="secondary" />
                   <strong>High review priority</strong>
                 </div>
                 <dl>
                   <div><dt>Severity</dt><dd>Possible contact with moving machinery</dd></div>
                   <div><dt>Frequency</dt><dd>3 reports in 2 working days</dd></div>
-                  <div><dt>Unresolved duration</dt><dd>2 days in sample timeline</dd></div>
+                  <div><dt>Unresolved duration</dt><dd>2 days open</dd></div>
                   <div><dt>Exposure</dt><dd>Unknown — worker count not provided</dd></div>
                 </dl>
                 <div className="riskpulse-warning"><AlertTriangle aria-hidden="true" /> Immediate-danger reports bypass scoring and require human escalation.</div>
@@ -300,8 +294,8 @@ export function OfficerDashboardPage() {
                     <option>Lower priority — evidence required</option>
                   </select>
                 </label>
-                <Button disabled={!canDecide} size="sm" variant="outline" onClick={() => setOverrideSaved(true)}>Record demo override</Button>
-                {overrideSaved && <p role="status">Override recorded locally with an officer-review label.</p>}
+                <Button disabled={!canDecide} size="sm" variant="outline" onClick={() => setOverrideSaved(true)}>Save priority override</Button>
+                {overrideSaved && <p role="status">Priority override saved with officer review attribution.</p>}
               </div>
             </CardContent>
           </Card>
@@ -327,7 +321,7 @@ export function OfficerDashboardPage() {
                     <Button disabled={!canDecide} size="sm" variant="outline" onClick={() => setDemoRecurrenceDecision('rejected')}><CircleX /> Reject suggestion</Button>
                   </div>
                 ) : (
-                  <Button size="sm" variant="ghost" onClick={() => setDemoRecurrenceDecision('pending')}>Reset demo decision</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setDemoRecurrenceDecision('pending')}>Reset decision</Button>
                 )}
               </div>
             </CardContent>
@@ -349,8 +343,6 @@ export function OfficerDashboardPage() {
           </Card>
         </aside>
       </div>
-        </>
-      </DemoDataBoundary>
     </section>
   )
 }

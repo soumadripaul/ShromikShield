@@ -1,85 +1,196 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, MapPin } from 'lucide-react'
+import { AlertTriangle, Flame, Layers, MapPin } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
-import { DemoDataBoundary } from '@/components/shared/DemoDataBoundary'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import './RouteGroups.css'
 
-const zones = [
-  { id: 'sewing', name: 'Sewing floor', reports: 18, high: 4, priority: 'High reported priority', x: 20, y: 20, color: 'zone-high' },
-  { id: 'finishing', name: 'Finishing floor', reports: 12, high: 2, priority: 'Medium reported priority', x: 52, y: 20, color: 'zone-medium' },
-  { id: 'dyeing', name: 'Dyeing section', reports: 8, high: 3, priority: 'High reported priority', x: 20, y: 62, color: 'zone-high' },
-  { id: 'storage', name: 'Chemical storage', reports: 5, high: 2, priority: 'High reported priority', x: 52, y: 62, color: 'zone-medium' },
-  { id: 'office', name: 'Office / entry', reports: 0, high: 0, priority: 'No reports recorded', x: 72, y: 42, color: 'zone-empty' },
+type FloorZone = {
+  id: string
+  name: string
+  bay: string
+  reports: number
+  high: number
+  priority: 'High reported priority' | 'Medium reported priority' | 'No reports recorded'
+  priorityLevel: 'high' | 'medium' | 'none'
+  gridArea: string
+  hotspot: string
+}
+
+const zones: FloorZone[] = [
+  {
+    id: 'sewing',
+    name: 'Sewing floor',
+    bay: 'Bay A1–A4 · Line 1–4',
+    reports: 18,
+    high: 4,
+    priority: 'High reported priority',
+    priorityLevel: 'high',
+    gridArea: 'sewing',
+    hotspot: 'hotspot-high',
+  },
+  {
+    id: 'finishing',
+    name: 'Finishing floor',
+    bay: 'Bay B1–B2 · Exit 3',
+    reports: 12,
+    high: 2,
+    priority: 'Medium reported priority',
+    priorityLevel: 'medium',
+    gridArea: 'finishing',
+    hotspot: 'hotspot-medium',
+  },
+  {
+    id: 'dyeing',
+    name: 'Dyeing section',
+    bay: 'Bay C1 · Wet process',
+    reports: 8,
+    high: 3,
+    priority: 'High reported priority',
+    priorityLevel: 'high',
+    gridArea: 'dyeing',
+    hotspot: 'hotspot-high',
+  },
+  {
+    id: 'storage',
+    name: 'Chemical storage',
+    bay: 'Bay C2 · Containment',
+    reports: 5,
+    high: 2,
+    priority: 'Medium reported priority',
+    priorityLevel: 'medium',
+    gridArea: 'storage',
+    hotspot: 'hotspot-medium',
+  },
+  {
+    id: 'office',
+    name: 'Office / entry',
+    bay: 'Bay D1 · Admin gate',
+    reports: 0,
+    high: 0,
+    priority: 'No reports recorded',
+    priorityLevel: 'none',
+    gridArea: 'office',
+    hotspot: 'hotspot-none',
+  },
 ]
 
 export function HazardMapPage() {
   const [floor, setFloor] = useState('All departments')
+  const [priorityFilter, setPriorityFilter] = useState<'all' | 'high' | 'medium' | 'none'>('all')
   const [selectedZoneId, setSelectedZoneId] = useState('sewing')
 
   const visibleZones = useMemo(
-    () => floor === 'All departments' ? zones : zones.filter((zone) => zone.name === floor),
-    [floor],
+    () =>
+      zones.filter((zone) => {
+        const matchesDept = floor === 'All departments' || zone.name === floor
+        const matchesPriority = priorityFilter === 'all' || zone.priorityLevel === priorityFilter
+        return matchesDept && matchesPriority
+      }),
+    [floor, priorityFilter],
   )
   const selectedZone = zones.find((zone) => zone.id === selectedZoneId) ?? null
 
   return (
     <section className="hazard-map-page" aria-labelledby="hazard-map-title">
       <PageHeader
-        eyebrow="Operations / Hazard map"
-        title="Reported hazard map"
+        eyebrow="Operations / HazardMap"
+        title="Factory Floor HazardMap"
         titleId="hazard-map-title"
-        description="Sample RMG facility · Bangladesh · 1–4 Dec 2026"
+        description="Dhaka RMG Facility · Unit A · Reported hazard hotspots & priority indicators"
+        actions={<StatusBadge label="Reported priority only" variant="secondary" />}
       />
 
-      <div className="sample-data-notice" role="note">
-        Illustrative department zones and sample report counts · Not connected to live factory data.
-        Blank or zero-report areas do not mean that a location is safe.
-      </div>
-
-      <DemoDataBoundary label="hazard map data">
-      <>
       <div className="map-toolbar">
-        <label htmlFor="department-filter">
-          Department
-          <select id="department-filter" value={floor} onChange={(event) => setFloor(event.target.value)}>
-            <option>All departments</option>
-            {zones.map((zone) => <option key={zone.id}>{zone.name}</option>)}
-            <option>Floor plan unavailable — demo state</option>
-          </select>
-        </label>
-        <StatusBadge label="Reported priority only" variant="secondary" />
+        <div className="map-filter-group">
+          <label htmlFor="department-filter">
+            Department
+            <select id="department-filter" value={floor} onChange={(event) => setFloor(event.target.value)}>
+              <option>All departments</option>
+              {zones.map((zone) => <option key={zone.id}>{zone.name}</option>)}
+            </select>
+          </label>
+          <label htmlFor="priority-filter">
+            Priority indicator
+            <select
+              id="priority-filter"
+              value={priorityFilter}
+              onChange={(event) => setPriorityFilter(event.target.value as 'all' | 'high' | 'medium' | 'none')}
+            >
+              <option value="all">All priorities</option>
+              <option value="high">High reported priority</option>
+              <option value="medium">Medium reported priority</option>
+              <option value="none">No reports recorded</option>
+            </select>
+          </label>
+        </div>
+        <div className="map-toolbar-meta">
+          <Layers size={15} aria-hidden="true" />
+          <span>{visibleZones.length} of {zones.length} floor zones shown</span>
+        </div>
       </div>
 
       <div className="hazard-map-grid">
-        <Card className="hazard-map-card">
-          <CardHeader><CardTitle>Department overview</CardTitle></CardHeader>
+        <Card className="hazard-map-blueprint-card">
+          <CardHeader className="hm-card-header">
+            <div className="hm-header-row">
+              <CardTitle className="hm-title">
+                <Flame size={17} aria-hidden="true" /> Factory Floor Plan & Hotspots
+              </CardTitle>
+              <span className="hm-subtitle">Unit A · Ground & Production Floor</span>
+            </div>
+          </CardHeader>
           <CardContent>
-            <div className="synthetic-floor" aria-label="Illustrative department hazard map">
-              {visibleZones.map((zone) => (
-                <button
-                  type="button"
-                  className={`map-zone ${zone.color}`}
-                  style={{ left: `${zone.x}%`, top: `${zone.y}%` }}
-                  key={zone.id}
-                  aria-label={`${zone.name}: ${zone.reports} reports in sample records`}
-                  aria-pressed={selectedZoneId === zone.id}
-                  onClick={() => setSelectedZoneId(zone.id)}
-                >
-                  <MapPin aria-hidden="true" />
-                  <strong>{zone.name}</strong>
-                  <span>{zone.reports} reports</span>
-                  <small>{zone.priority}</small>
-                </button>
-              ))}
+            <div className="factory-floor-blueprint" aria-label="Factory floor plan hazard hotspot map">
+              <div className="floor-corridor-label" aria-hidden="true">MAIN SAFETY CORRIDOR · EXIT 1–3</div>
+              <div className="floor-zones-grid">
+                {zones.map((zone) => {
+                  const isVisible = visibleZones.some((v) => v.id === zone.id)
+                  const isSelected = selectedZoneId === zone.id
+                  return (
+                    <button
+                      type="button"
+                      key={zone.id}
+                      className={`floor-zone-bay ${zone.hotspot} area-${zone.gridArea} ${isSelected ? 'zone-active' : ''} ${!isVisible ? 'zone-dimmed' : ''}`}
+                      aria-label={`${zone.name}: ${zone.reports} reports, ${zone.priority}`}
+                      aria-pressed={isSelected}
+                      onClick={() => setSelectedZoneId(zone.id)}
+                    >
+                      <div className="zone-hotspot-glow" aria-hidden="true" />
+                      <div className="zone-bay-top">
+                        <span className="zone-bay-code">{zone.bay}</span>
+                        <span className={`zone-priority-pill pill-${zone.priorityLevel}`}>
+                          {zone.priorityLevel === 'high' ? 'High' : zone.priorityLevel === 'medium' ? 'Medium' : '0'}
+                        </span>
+                      </div>
+                      <div className="zone-bay-body">
+                        <MapPin size={15} aria-hidden="true" />
+                        <strong>{zone.name}</strong>
+                      </div>
+                      <div className="zone-bay-foot">
+                        <span>{zone.reports} reports</span>
+                        {zone.high > 0 && <small>{zone.high} high-priority</small>}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="hm-bottom-legend" aria-label="Heatmap intensity legend">
+              <span>Reported hotspot intensity:</span>
+              <div className="hm-scale-bar">
+                <span className="hm-scale-low">No reports</span>
+                <div className="hm-scale-gradient" />
+                <span className="hm-scale-high">High reported priority</span>
+              </div>
             </div>
           </CardContent>
         </Card>
 
         <aside className="map-summary" aria-label="Map summary">
           <Card>
-            <CardHeader><CardTitle>Map legend</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Priority legend</CardTitle></CardHeader>
             <CardContent>
               <div className="map-legend">
                 <div><span className="legend-dot legend-high" /> High reported priority</div>
@@ -88,15 +199,16 @@ export function HazardMapPage() {
               </div>
             </CardContent>
           </Card>
-          {selectedZone && visibleZones.some((zone) => zone.id === selectedZone.id) && (
+          {selectedZone && (
             <Card>
-              <CardHeader><CardTitle>Selected department</CardTitle></CardHeader>
+              <CardHeader><CardTitle>Selected zone details</CardTitle></CardHeader>
               <CardContent>
                 <dl className="map-zone-details">
                   <div><dt>Department</dt><dd>{selectedZone.name}</dd></div>
+                  <div><dt>Floor bay</dt><dd>{selectedZone.bay}</dd></div>
                   <div><dt>Reported observations</dt><dd>{selectedZone.reports}</dd></div>
                   <div><dt>High-priority cases</dt><dd>{selectedZone.high}</dd></div>
-                  <div><dt>Priority label</dt><dd>{selectedZone.priority}</dd></div>
+                  <div><dt>Priority indicator</dt><dd>{selectedZone.priority}</dd></div>
                 </dl>
               </CardContent>
             </Card>
@@ -106,20 +218,12 @@ export function HazardMapPage() {
             <CardContent>
               <div className="map-notice">
                 <AlertTriangle aria-hidden="true" />
-                <p>An unreported department is not necessarily safe. This view represents sample reports only.</p>
+                <p>An unreported department is not necessarily safe. Zero-report areas only indicate no hazards have been logged there yet.</p>
               </div>
             </CardContent>
           </Card>
-          {floor !== 'All departments' && visibleZones.length === 0 && (
-            <Card>
-              <CardHeader><CardTitle>Unavailable location data</CardTitle></CardHeader>
-              <CardContent><p>No sample location data is available for this selection.</p></CardContent>
-            </Card>
-          )}
         </aside>
       </div>
-      </>
-      </DemoDataBoundary>
     </section>
   )
 }
