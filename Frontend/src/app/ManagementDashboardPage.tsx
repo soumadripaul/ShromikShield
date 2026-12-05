@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { updateDemoAssignment, useDemoWorkflow } from '@/demo/demoWorkflow'
 import './RouteGroups.css'
+import { Localized } from '@/i18n/I18nContext'
 
 const departments = [
   { name: 'Sewing floor', reports: 18, open: 5, overdue: 1, closures: 8 },
@@ -73,6 +74,7 @@ export function ManagementDashboardPage() {
   }
 
   return (
+    <Localized>
     <section className="management-page" aria-labelledby="management-title">
       <PageHeader
         eyebrow="Admin Console / Management & Impact Dashboard"
@@ -333,5 +335,6 @@ export function ManagementDashboardPage() {
         </CardContent>
       </Card>
     </section>
+    </Localized>
   )
 }

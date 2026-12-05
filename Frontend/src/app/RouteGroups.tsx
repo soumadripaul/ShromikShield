@@ -1,5 +1,5 @@
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import {
   ClipboardList,
   Compass,
@@ -24,6 +24,7 @@ import { LandingPage, LoginPage } from './PublicPages'
 import { ManagementDashboardPage } from './ManagementDashboardPage'
 import { SettingsPage } from './SettingsPage'
 import App from '../App'
+import { LanguageToggle, Localized } from '@/i18n/I18nContext'
 import {
   AuthContext,
   clearCredentialCache,
@@ -124,6 +125,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
 
   if (group === 'public') {
     return (
+      <Localized>
       <div className="route-group-shell">
         <a className="skip-link" href="#route-main-content">Skip to main content</a>
         <header className="route-group-header route-group-header-public">
@@ -132,6 +134,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
             <span>Shromik<strong>Shield</strong></span>
           </Link>
           <nav aria-label="Public navigation" className="route-group-nav-actions">
+            <LanguageToggle compact />
             <Button variant="outline" size="sm" onClick={() => navigate('/login')}>
               Login
             </Button>
@@ -144,6 +147,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
           <Outlet />
         </main>
       </div>
+      </Localized>
     )
   }
 
@@ -157,6 +161,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
 
   if (!roleAllowed) {
     return (
+      <Localized>
       <div className="route-group-shell">
         <header className="route-group-header">
           <Link className="route-group-brand" to="/public">
@@ -164,6 +169,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
             <span>Shromik<strong>Shield</strong></span>
           </Link>
           <div className="workspace-role-controls">
+            <LanguageToggle compact />
             <StatusBadge label={`Role: ${DEFAULT_USER_INFO[role].label}`} variant="secondary" />
             <Button variant="ghost" size="sm" onClick={logout}>
               <LogOut size={15} aria-hidden="true" /> Logout
@@ -191,10 +197,12 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
           </section>
         </main>
       </div>
+      </Localized>
     )
   }
 
   return (
+    <Localized>
     <div className="route-group-shell">
       <a className="skip-link" href="#route-main-content">Skip to main content</a>
       <header className="route-group-header">
@@ -215,6 +223,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
           ))}
         </nav>
         <div className="workspace-role-controls">
+          <LanguageToggle compact />
           <StatusBadge label={DEFAULT_USER_INFO[role].label} variant="secondary" />
           <Button variant="ghost" size="sm" onClick={logout} title="Logout">
             <LogOut size={15} aria-hidden="true" />
@@ -295,6 +304,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
         </main>
       </div>
     </div>
+    </Localized>
   )
 }
 
@@ -307,6 +317,7 @@ function RoutePlaceholder({
 }) {
   const navigate = useNavigate()
   return (
+    <Localized>
     <section className="route-placeholder" aria-labelledby="route-placeholder-title">
       <PageHeader eyebrow={group} title={title} titleId="route-placeholder-title" />
       <StatusBadge label="Not found" variant="secondary" />
@@ -315,6 +326,7 @@ function RoutePlaceholder({
         Return to home
       </Button>
     </section>
+    </Localized>
   )
 }
 
@@ -334,6 +346,7 @@ function WorkerRouteGroup() {
 
   if (role !== 'worker') {
     return (
+      <Localized>
       <div className="route-group-shell">
         <header className="route-group-header">
           <Link className="route-group-brand" to="/public">
@@ -341,6 +354,7 @@ function WorkerRouteGroup() {
             <span>Shromik<strong>Shield</strong></span>
           </Link>
           <div className="workspace-role-controls">
+            <LanguageToggle compact />
             <StatusBadge label={`Role: ${DEFAULT_USER_INFO[role].label}`} variant="secondary" />
             <Button variant="ghost" size="sm" onClick={logout}>
               <LogOut size={15} aria-hidden="true" /> Logout
@@ -368,6 +382,7 @@ function WorkerRouteGroup() {
           </section>
         </main>
       </div>
+      </Localized>
     )
   }
 
@@ -380,6 +395,7 @@ function WorkerRouteGroup() {
 export default function RouteGroups() {
   return (
     <AuthProvider>
+      <ScrollToTop />
       <Routes>
         <Route path="/" element={<Navigate to="/public" replace />} />
         <Route path="/worker/*" element={<WorkerRouteGroup />} />
@@ -414,4 +430,14 @@ export default function RouteGroups() {
       </Routes>
     </AuthProvider>
   )
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname])
+
+  return null
 }

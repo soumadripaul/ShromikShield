@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useDemoWorkflow, setDemoRecurrenceDecision } from '@/demo/demoWorkflow'
 import { usePreviewRole } from './roleContext'
+import { Localized, useI18n } from '@/i18n/I18nContext'
 import './RouteGroups.css'
 
 type QueueItem = {
@@ -60,6 +61,7 @@ const priorityQueue: QueueItem[] = [
 ]
 
 export function OfficerDashboardPage() {
+  const { locale } = useI18n()
   const navigate = useNavigate()
   const workflow = useDemoWorkflow()
   const currentRole = usePreviewRole()
@@ -85,14 +87,14 @@ export function OfficerDashboardPage() {
         priority: 'Priority pending review',
         priorityExplanation: 'New worker report · Missing exposure details',
         category: 'AI suggestion unavailable · Officer classification required',
-        reported: new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(latestReport.createdAt)),
+        reported: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(latestReport.createdAt)),
         originalText: latestReport.originalText,
         originalAudio: latestReport.originalAudio?.name ?? null,
         photoEvidence: latestReport.photoEvidence?.name ?? null,
       },
       ...priorityQueue,
     ]
-  }, [workflow.reports])
+  }, [locale, workflow.reports])
 
   const filteredQueue = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
@@ -112,6 +114,7 @@ export function OfficerDashboardPage() {
   const selectedItem = queueItems.find((item) => item.reference === selectedReference) ?? null
 
   return (
+    <Localized>
     <section className="officer-dashboard" aria-labelledby="officer-dashboard-title">
       <PageHeader
         eyebrow="Operations"
@@ -220,7 +223,7 @@ export function OfficerDashboardPage() {
                 <div className="officer-evidence-preview">
                   <div>
                     <strong>Original worker submission</strong>
-                    <p>{selectedItem.originalText || 'Original text not supplied; review the original audio where available.'}</p>
+                    <p data-i18n-skip>{selectedItem.originalText || 'Original text not supplied; review the original audio where available.'}</p>
                     <span>Audio: {selectedItem.originalAudio || 'Not supplied'} · Photo: {selectedItem.photoEvidence || 'Not supplied'}</span>
                   </div>
                   <div>
@@ -344,5 +347,6 @@ export function OfficerDashboardPage() {
         </aside>
       </div>
     </section>
+    </Localized>
   )
 }

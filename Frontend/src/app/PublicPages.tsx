@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import {
   ArrowRight,
   BarChart3,
@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { persistAuthSession, useAuth, type UserRole } from './roleContext'
+import { Localized } from '@/i18n/I18nContext'
 import './RouteGroups.css'
 
 const ROLE_CREDENTIALS: Record<
@@ -54,6 +55,7 @@ export function LandingPage() {
   const navigate = useNavigate()
 
   return (
+    <Localized>
     <section className="landing-page" aria-labelledby="landing-title">
       <div className="landing-hero">
         <div className="landing-copy">
@@ -176,6 +178,7 @@ export function LandingPage() {
         </div>
       </div>
     </section>
+    </Localized>
   )
 }
 
@@ -191,12 +194,6 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
   const [message, setMessage] = useState('')
   const [isError, setIsError] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-
-  useEffect(() => {
-    setMode(initialMode)
-    setMessage('')
-    setIsError(false)
-  }, [initialMode])
 
   function applyRoleCredentials(role: UserRole) {
     const creds = ROLE_CREDENTIALS[role]
@@ -274,6 +271,7 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
   }
 
   return (
+    <Localized>
     <section className="login-page" aria-labelledby="login-title">
       <div className="auth-container">
         <Card className="login-card">
@@ -402,5 +400,6 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
         </Card>
       </div>
     </section>
+    </Localized>
   )
 }

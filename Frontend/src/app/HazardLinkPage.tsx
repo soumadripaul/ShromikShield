@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { setDemoHazardLinkDecision, useDemoWorkflow } from '@/demo/demoWorkflow'
 import type { CandidateReport, HazardLinkDecision } from '@/types/hazardLink'
 import { usePreviewRole } from './roleContext'
+import { Localized } from '@/i18n/I18nContext'
 import './RouteGroups.css'
 
 const candidates: CandidateReport[] = [
@@ -60,6 +61,7 @@ export function HazardLinkPage() {
   const [selectedCandidate, setSelectedCandidate] = useState(candidates[0])
 
   return (
+    <Localized>
     <section className="hazard-link-page" aria-labelledby="hazard-link-title">
       <PageHeader
         eyebrow="Operations / HazardLink AI Intelligence"
@@ -421,5 +423,6 @@ export function HazardLinkPage() {
         </DialogContent>
       </Dialog>
     </section>
+    </Localized>
   )
 }

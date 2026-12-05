@@ -16,6 +16,7 @@ import {
   type DemoActionStatus,
 } from '@/demo/demoWorkflow'
 import { usePreviewRole } from './roleContext'
+import { Localized, useI18n } from '@/i18n/I18nContext'
 import './RouteGroups.css'
 
 type ActionStatus = DemoActionStatus
@@ -51,6 +52,7 @@ const actionStatusLabels: Record<ActionStatus, string> = {
 }
 
 export function CaseDetailPage({ caseId }: { caseId: string }) {
+  const { locale } = useI18n()
   const navigate = useNavigate()
   const workflow = useDemoWorkflow()
   const sharedCase = workflow.caseState
@@ -78,6 +80,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
 
   if (caseId !== 'CASE-2026-024') {
     return (
+      <Localized>
       <section className="case-detail-page" aria-labelledby="case-not-found-title">
         <PageHeader
           eyebrow="Operations"
@@ -91,6 +94,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
           }
         />
       </section>
+      </Localized>
     )
   }
 
@@ -117,7 +121,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
     const date = new Date(`${dateValue}T00:00:00`)
     return Number.isNaN(date.getTime())
       ? 'Not provided'
-      : date.toLocaleDateString('en-GB', {
+      : date.toLocaleDateString(locale, {
           day: '2-digit',
           month: 'short',
           year: 'numeric',
@@ -135,6 +139,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
   }
 
   return (
+    <Localized>
     <section className="case-detail-page" aria-labelledby="case-detail-title">
       <PageHeader
         eyebrow="Operations / Case Management & ShieldVerify"
@@ -352,7 +357,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                     {selectedSourceReference === source.reference && (
                       <div className="source-report-detail">
                         <h3>Original worker submission</h3>
-                        <blockquote>{source.original}</blockquote>
+                        <blockquote data-i18n-skip>{source.original}</blockquote>
                         <p className="source-report-note">
                           {source.evidence} · Preserved separately from AI-derived matching.
                         </p>
@@ -631,5 +636,6 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
         </aside>
       </div>
     </section>
+    </Localized>
   )
 }

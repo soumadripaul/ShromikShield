@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Bell, CheckCircle2, Globe2, LogOut, RotateCcw, Shield, SlidersHorizontal, UserCog } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { StatusBadge } from '@/components/shared/StatusBadge'
@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { AUTH_STORAGE_KEYS, DEFAULT_USER_INFO, useAuth, type UserRole } from './roleContext'
+import { Localized, useI18n } from '@/i18n/I18nContext'
 
 interface RoleSettingsState {
   displayName: string
@@ -68,19 +69,16 @@ function loadRoleSettings(role: UserRole, userName: string, userEmail: string): 
 
 export function SettingsPage() {
   const { role, userName, userEmail, syncAuthFromStorage, logout } = useAuth()
+  const { language, setLanguage } = useI18n()
   const [settings, setSettings] = useState<RoleSettingsState>(() =>
     loadRoleSettings(role, userName, userEmail),
   )
   const [savedNotice, setSavedNotice] = useState('')
 
-  useEffect(() => {
-    setSettings(loadRoleSettings(role, userName, userEmail))
-    setSavedNotice('')
-  }, [role, userName, userEmail])
-
   function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    window.localStorage.setItem(`${SETTINGS_STORAGE_PREFIX}${role}`, JSON.stringify(settings))
+    const nextSettings = { ...settings, language }
+    window.localStorage.setItem(`${SETTINGS_STORAGE_PREFIX}${role}`, JSON.stringify(nextSettings))
     if (settings.displayName.trim()) {
       window.localStorage.setItem(AUTH_STORAGE_KEYS.name, settings.displayName.trim())
     }
@@ -88,18 +86,22 @@ export function SettingsPage() {
       window.localStorage.setItem(AUTH_STORAGE_KEYS.email, settings.email.trim())
     }
     syncAuthFromStorage()
+    setLanguage(language)
     setSavedNotice('Settings saved for your current workspace role.')
   }
 
   function handleReset() {
     window.localStorage.removeItem(`${SETTINGS_STORAGE_PREFIX}${role}`)
-    setSettings(getDefaultSettings(role, userName, userEmail))
+    const defaults = getDefaultSettings(role, userName, userEmail)
+    setSettings(defaults)
+    setLanguage(defaults.language)
     setSavedNotice('Settings restored to role defaults.')
   }
 
   const roleLabel = DEFAULT_USER_INFO[role].label
 
   return (
+    <Localized>
     <section className="settings-page" aria-labelledby="settings-title">
       <PageHeader
         eyebrow="Workspace Settings"
@@ -156,9 +158,13 @@ export function SettingsPage() {
                 </Label>
                 <select
                   id="settings-language"
-                  value={settings.language}
+                  value={language}
                   onChange={(e) =>
-                    setSettings((prev) => ({ ...prev, language: e.target.value as 'bn' | 'en' }))
+                    {
+                      const nextLanguage = e.target.value as 'bn' | 'en'
+                      setSettings((prev) => ({ ...prev, language: nextLanguage }))
+                      setLanguage(nextLanguage)
+                    }
                   }
                 >
                   <option value="bn">বাংলা (Bangla)</option>
@@ -411,5 +417,6 @@ export function SettingsPage() {
         )}
       </form>
     </section>
+    </Localized>
   )
 }

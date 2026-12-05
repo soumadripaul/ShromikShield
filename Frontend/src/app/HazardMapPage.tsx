@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import './RouteGroups.css'
+import { Localized } from '@/i18n/I18nContext'
 
 type FloorZone = {
   id: string
@@ -92,6 +93,7 @@ export function HazardMapPage() {
   const selectedZone = zones.find((zone) => zone.id === selectedZoneId) ?? null
 
   return (
+    <Localized>
     <section className="hazard-map-page" aria-labelledby="hazard-map-title">
       <PageHeader
         eyebrow="Operations / HazardMap"
@@ -225,5 +227,6 @@ export function HazardMapPage() {
         </aside>
       </div>
     </section>
+    </Localized>
   )
 }
