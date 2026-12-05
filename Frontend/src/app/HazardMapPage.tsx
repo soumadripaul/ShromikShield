@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AlertTriangle, MapPin } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
+import { DemoDataBoundary } from '@/components/shared/DemoDataBoundary'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import './RouteGroups.css'
@@ -15,11 +16,13 @@ const zones = [
 
 export function HazardMapPage() {
   const [floor, setFloor] = useState('All departments')
+  const [selectedZoneId, setSelectedZoneId] = useState('sewing')
 
   const visibleZones = useMemo(
     () => floor === 'All departments' ? zones : zones.filter((zone) => zone.name === floor),
     [floor],
   )
+  const selectedZone = zones.find((zone) => zone.id === selectedZoneId) ?? null
 
   return (
     <section className="hazard-map-page" aria-labelledby="hazard-map-title">
@@ -35,12 +38,15 @@ export function HazardMapPage() {
         Blank or zero-report areas do not mean that a location is safe.
       </div>
 
+      <DemoDataBoundary label="hazard map data">
+      <>
       <div className="map-toolbar">
         <label htmlFor="department-filter">
           Department
           <select id="department-filter" value={floor} onChange={(event) => setFloor(event.target.value)}>
             <option>All departments</option>
             {zones.map((zone) => <option key={zone.id}>{zone.name}</option>)}
+            <option>Floor plan unavailable — demo state</option>
           </select>
         </label>
         <StatusBadge label="Reported priority only" variant="secondary" />
@@ -58,10 +64,13 @@ export function HazardMapPage() {
                   style={{ left: `${zone.x}%`, top: `${zone.y}%` }}
                   key={zone.id}
                   aria-label={`${zone.name}: ${zone.reports} reports in sample records`}
+                  aria-pressed={selectedZoneId === zone.id}
+                  onClick={() => setSelectedZoneId(zone.id)}
                 >
                   <MapPin aria-hidden="true" />
                   <strong>{zone.name}</strong>
                   <span>{zone.reports} reports</span>
+                  <small>{zone.priority}</small>
                 </button>
               ))}
             </div>
@@ -79,6 +88,19 @@ export function HazardMapPage() {
               </div>
             </CardContent>
           </Card>
+          {selectedZone && visibleZones.some((zone) => zone.id === selectedZone.id) && (
+            <Card>
+              <CardHeader><CardTitle>Selected department</CardTitle></CardHeader>
+              <CardContent>
+                <dl className="map-zone-details">
+                  <div><dt>Department</dt><dd>{selectedZone.name}</dd></div>
+                  <div><dt>Reported observations</dt><dd>{selectedZone.reports}</dd></div>
+                  <div><dt>High-priority cases</dt><dd>{selectedZone.high}</dd></div>
+                  <div><dt>Priority label</dt><dd>{selectedZone.priority}</dd></div>
+                </dl>
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader><CardTitle>Safety notice</CardTitle></CardHeader>
             <CardContent>
@@ -96,6 +118,8 @@ export function HazardMapPage() {
           )}
         </aside>
       </div>
+      </>
+      </DemoDataBoundary>
     </section>
   )
 }

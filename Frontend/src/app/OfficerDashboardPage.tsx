@@ -1,16 +1,33 @@
-import { AlertTriangle, ArrowRight, Clock3, Link2, Repeat2, Search } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, CircleX, Clock3, Link2, Repeat2, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { MetricCard } from '@/components/shared/MetricCard'
+import { DemoDataBoundary } from '@/components/shared/DemoDataBoundary'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { PriorityLabel } from '@/components/shared/PriorityLabel'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { useDemoWorkflow, setDemoRecurrenceDecision } from '@/demo/demoWorkflow'
+import { usePreviewRole } from './roleContext'
 import './RouteGroups.css'
 
-const priorityQueue = [
+type QueueItem = {
+  reference: string
+  title: string
+  area: string
+  status: string
+  priority: string
+  priorityExplanation: string
+  category: string
+  reported: string
+  originalText?: string
+  originalAudio?: string | null
+  photoEvidence?: string | null
+}
+
+const priorityQueue: QueueItem[] = [
   {
     reference: 'REP-2026-0118',
     title: 'Loose machine guard',
@@ -45,14 +62,41 @@ const priorityQueue = [
 
 export function OfficerDashboardPage() {
   const navigate = useNavigate()
+  const workflow = useDemoWorkflow()
+  const canDecide = usePreviewRole() === 'officer'
   const [query, setQuery] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('All priorities')
   const [statusFilter, setStatusFilter] = useState('All statuses')
   const [selectedReference, setSelectedReference] = useState<string | null>(null)
+  const [priorityOverride, setPriorityOverride] = useState('No override')
+  const [overrideSaved, setOverrideSaved] = useState(false)
+
+  const queueItems = useMemo<QueueItem[]>(() => {
+    const latestReport = workflow.reports[0]
+    if (!latestReport) return priorityQueue
+    return [
+      {
+        reference: latestReport.reference,
+        title: latestReport.originalText || 'Voice report awaiting transcript review',
+        area: latestReport.location
+          ? `${latestReport.location.department} · ${latestReport.location.floor}`
+          : 'Location not provided',
+        status: latestReport.status === 'reopened' ? 'Worker reopening request' : 'Needs human review',
+        priority: 'Priority pending review',
+        priorityExplanation: 'New worker report · Missing exposure details',
+        category: 'AI suggestion unavailable · Officer classification required',
+        reported: new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(latestReport.createdAt)),
+        originalText: latestReport.originalText,
+        originalAudio: latestReport.originalAudio?.name ?? null,
+        photoEvidence: latestReport.photoEvidence?.name ?? null,
+      },
+      ...priorityQueue,
+    ]
+  }, [workflow.reports])
 
   const filteredQueue = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
-    return priorityQueue.filter((item) => {
+    return queueItems.filter((item) => {
       const matchesQuery =
         !normalizedQuery ||
         [item.reference, item.title, item.area, item.category]
@@ -63,9 +107,9 @@ export function OfficerDashboardPage() {
         statusFilter === 'All statuses' || item.status === statusFilter
       return matchesQuery && matchesPriority && matchesStatus
     })
-  }, [query, priorityFilter, statusFilter])
+  }, [query, priorityFilter, statusFilter, queueItems])
 
-  const selectedItem = priorityQueue.find((item) => item.reference === selectedReference) ?? null
+  const selectedItem = queueItems.find((item) => item.reference === selectedReference) ?? null
 
   return (
     <section className="officer-dashboard" aria-labelledby="officer-dashboard-title">
@@ -85,10 +129,12 @@ export function OfficerDashboardPage() {
         Sample records for interface review only · Not connected to live factory data or an operational service.
       </div>
 
+      <DemoDataBoundary label="officer dashboard data">
+        <>
       <div className="officer-metrics" aria-label="Workload metrics for the sample reporting period">
-        <MetricCard label="Total reports" value="43" period="1–4 Dec 2026" scope="Sample facility" />
-        <MetricCard label="Unresolved" value="12" period="As of 4 Dec" scope="Sample facility" />
-        <MetricCard label="Needs priority review" value="5" period="As of 4 Dec" scope="Human review" />
+        <MetricCard label="Total reports" value={String(43 + workflow.reports.length)} period="1–4 Dec 2026" scope="Sample facility + this demo session" />
+        <MetricCard label="Unresolved" value={String(12 + workflow.reports.filter((report) => report.status !== 'verified').length)} period="As of 4 Dec" scope="Sample facility + this demo session" />
+        <MetricCard label="Needs priority review" value={String(5 + workflow.reports.filter((report) => report.status === 'received' || report.status === 'reopened').length)} period="As of 4 Dec" scope="Human review" />
         <MetricCard label="Overdue actions" value="3" period="As of 4 Dec" scope="Sample facility" />
       </div>
 
@@ -177,6 +223,18 @@ export function OfficerDashboardPage() {
                 </div>
                 <p>{selectedItem.category}</p>
                 <p>{selectedItem.title} · reported {selectedItem.reported}</p>
+                <div className="officer-evidence-preview">
+                  <div>
+                    <strong>Original worker submission</strong>
+                    <p>{selectedItem.originalText || 'Original text not supplied; review the original audio where available.'}</p>
+                    <span>Audio: {selectedItem.originalAudio || 'Not supplied'} · Photo: {selectedItem.photoEvidence || 'Not supplied'}</span>
+                  </div>
+                  <div>
+                    <strong>AI-derived output</strong>
+                    <p>{selectedItem.category}</p>
+                    <span>Suggestion only · Missing information must not be treated as low risk.</span>
+                  </div>
+                </div>
               </div>
             )}
           </CardContent>
@@ -219,6 +277,64 @@ export function OfficerDashboardPage() {
 
           <Card>
             <CardHeader>
+              <CardTitle>RiskPulse review aid</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="riskpulse-panel">
+                <div className="riskpulse-heading">
+                  <StatusBadge label="Explainable mock suggestion" variant="secondary" />
+                  <strong>High review priority</strong>
+                </div>
+                <dl>
+                  <div><dt>Severity</dt><dd>Possible contact with moving machinery</dd></div>
+                  <div><dt>Frequency</dt><dd>3 reports in 2 working days</dd></div>
+                  <div><dt>Unresolved duration</dt><dd>2 days in sample timeline</dd></div>
+                  <div><dt>Exposure</dt><dd>Unknown — worker count not provided</dd></div>
+                </dl>
+                <div className="riskpulse-warning"><AlertTriangle aria-hidden="true" /> Immediate-danger reports bypass scoring and require human escalation.</div>
+                <label>
+                  Officer override
+                  <select disabled={!canDecide} value={priorityOverride} onChange={(event) => { setPriorityOverride(event.target.value); setOverrideSaved(false) }}>
+                    <option>No override</option>
+                    <option>Escalate to immediate review</option>
+                    <option>Lower priority — evidence required</option>
+                  </select>
+                </label>
+                <Button disabled={!canDecide} size="sm" variant="outline" onClick={() => setOverrideSaved(true)}>Record demo override</Button>
+                {overrideSaved && <p role="status">Override recorded locally with an officer-review label.</p>}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>RecurrenceGuard comparison</CardTitle></CardHeader>
+            <CardContent>
+              <div className="recurrence-review">
+                <StatusBadge
+                  label={workflow.recurrenceDecision === 'pending' ? 'Pending human review' : workflow.recurrenceDecision === 'confirmed' ? 'Confirmed for investigation' : 'Suggestion rejected'}
+                  variant={workflow.recurrenceDecision === 'rejected' ? 'destructive' : 'secondary'}
+                />
+                <p><strong>Current:</strong> Repeated floor spill · Finishing floor · Exit 3</p>
+                <p><strong>Previous:</strong> CASE-2026-009 · Spill remediation verified 18 Nov 2026</p>
+                <ul>
+                  <li>Supporting: same area and hazard category</li>
+                  <li>Contradiction: exact leak source was not recorded</li>
+                  <li>Unknown: whether the previous corrective action failed</li>
+                </ul>
+                {workflow.recurrenceDecision === 'pending' ? (
+                  <div className="recurrence-actions">
+                    <Button disabled={!canDecide} size="sm" onClick={() => setDemoRecurrenceDecision('confirmed')}><CheckCircle2 /> Confirm for investigation</Button>
+                    <Button disabled={!canDecide} size="sm" variant="outline" onClick={() => setDemoRecurrenceDecision('rejected')}><CircleX /> Reject suggestion</Button>
+                  </div>
+                ) : (
+                  <Button size="sm" variant="ghost" onClick={() => setDemoRecurrenceDecision('pending')}>Reset demo decision</Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <CardTitle>Immediate-danger guidance</CardTitle>
             </CardHeader>
             <CardContent>
@@ -233,6 +349,8 @@ export function OfficerDashboardPage() {
           </Card>
         </aside>
       </div>
+        </>
+      </DemoDataBoundary>
     </section>
   )
 }

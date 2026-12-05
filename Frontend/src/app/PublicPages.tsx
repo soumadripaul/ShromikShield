@@ -135,10 +135,10 @@ type PreviewRole = 'worker' | 'officer' | 'verifier' | 'management'
 
 export function LoginPage() {
   const navigate = useNavigate()
-  const [role, setRole] = useState<PreviewRole>('worker')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -146,9 +146,25 @@ export function LoginPage() {
       setMessage('Enter an email address and password to continue to the preview.')
       return
     }
-    window.localStorage.setItem('shromikshield-demo-role', role)
-    setMessage('Preview role selected. This is a temporary local selection, not authentication.')
+    setSubmitting(true)
+    setMessage('Checking the demo account…')
     window.setTimeout(() => {
+      if (password !== 'demo123') {
+        setMessage('Demo sign-in failed. Use the documented demo password; no credentials are sent to a server.')
+        setSubmitting(false)
+        return
+      }
+      const normalizedEmail = email.trim().toLowerCase()
+      const role: PreviewRole = normalizedEmail.startsWith('management')
+        ? 'management'
+        : normalizedEmail.startsWith('verifier')
+          ? 'verifier'
+          : normalizedEmail.startsWith('officer')
+            ? 'officer'
+            : 'worker'
+      window.localStorage.setItem('shromikshield-demo-role', role)
+      setMessage(`Demo account accepted. Role derived from the mock identity: ${role}.`)
+      setSubmitting(false)
       navigate(role === 'management' ? '/management' : role === 'worker' ? '/worker/report' : '/operations')
     }, 350)
   }
@@ -174,16 +190,13 @@ export function LoginPage() {
               <label htmlFor="preview-password">Password</label>
               <Input id="preview-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
             </div>
-            <div>
-              <label htmlFor="preview-login-role">Preview role</label>
-              <select id="preview-login-role" value={role} onChange={(event) => setRole(event.target.value as PreviewRole)}>
-                <option value="worker">Worker</option>
-                <option value="officer">Safety officer</option>
-                <option value="verifier">Authorized verifier</option>
-                <option value="management">Management</option>
-              </select>
+            <div className="demo-credentials" role="note">
+              <strong>Demo accounts</strong>
+              <span>worker@demo.test · officer@demo.test · verifier@demo.test · management@demo.test</span>
+              <span>Password: demo123</span>
+              <small>The role is derived from the selected mock identity, not from a role selector.</small>
             </div>
-            <Button type="submit">Continue to preview</Button>
+            <Button type="submit" disabled={submitting}>{submitting ? 'Checking demo account…' : 'Continue to preview'}</Button>
             {message && <p className="login-feedback" role="status">{message}</p>}
           </form>
         </CardContent>
