@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react'
 import { DataState } from './DataState'
+import { Localized } from '@/i18n/I18nContext'
 import './shared.css'
 
 type DemoMode = 'ready' | 'loading' | 'empty' | 'error'
@@ -14,6 +15,7 @@ export function DemoDataBoundary({
   const [mode, setMode] = useState<DemoMode>('ready')
 
   return (
+    <Localized>
     <>
       <div className="demo-state-toolbar" role="note">
         <span>Frontend state preview</span>
@@ -44,5 +46,6 @@ export function DemoDataBoundary({
       )}
       {mode === 'ready' && children}
     </>
+    </Localized>
   )
 }

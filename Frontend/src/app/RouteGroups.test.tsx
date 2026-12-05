@@ -3,10 +3,22 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import RouteGroups from './RouteGroups'
+import { I18nProvider } from '@/i18n/I18nContext'
 
 beforeEach(() => {
   window.localStorage.clear()
+  window.localStorage.setItem('shromikshield-language', 'en')
 })
+
+function TestApp({ initialEntries }: { initialEntries: string[] }) {
+  return (
+    <I18nProvider>
+      <MemoryRouter initialEntries={initialEntries}>
+        <RouteGroups />
+      </MemoryRouter>
+    </I18nProvider>
+  )
+}
 
 afterEach(() => {
   cleanup()
@@ -17,9 +29,7 @@ describe('role route guard', () => {
     const user = userEvent.setup()
 
     render(
-      <MemoryRouter initialEntries={['/']}>
-        <RouteGroups />
-      </MemoryRouter>,
+      <TestApp initialEntries={['/']} />,
     )
 
     expect(screen.getByRole('heading', { name: 'Every voice. Every hazard. Every life.' })).toBeInTheDocument()
@@ -34,9 +44,7 @@ describe('role route guard', () => {
     const user = userEvent.setup()
 
     render(
-      <MemoryRouter initialEntries={['/login']}>
-        <RouteGroups />
-      </MemoryRouter>,
+      <TestApp initialEntries={['/login']} />,
     )
 
     // Login as Safety Officer using demo credentials
@@ -66,9 +74,7 @@ describe('role route guard', () => {
     window.localStorage.setItem('shromikshield-demo-role', 'officer')
 
     render(
-      <MemoryRouter initialEntries={['/operations']}>
-        <RouteGroups />
-      </MemoryRouter>,
+      <TestApp initialEntries={['/operations']} />,
     )
 
     const topNav = screen.getByRole('navigation', { name: 'operations pages' })
@@ -94,17 +100,15 @@ describe('role route guard', () => {
     window.localStorage.setItem('shromikshield-demo-role', 'worker')
 
     render(
-      <MemoryRouter initialEntries={['/worker/report']}>
-        <RouteGroups />
-      </MemoryRouter>,
+      <TestApp initialEntries={['/worker/report']} />,
     )
 
     const topNav = screen.getByRole('navigation', { name: 'Worker navigation' })
     const leftSidebar = screen.getByLabelText('Worker sidebar navigation')
 
-    expect(topNav).not.toHaveTextContent('সেটিংস')
-    expect(leftSidebar).toHaveTextContent('সেটিংস (Settings)')
-    expect(screen.getByText('এখনই বিপদে আছেন?')).toBeInTheDocument()
+    expect(topNav).not.toHaveTextContent('Settings')
+    expect(leftSidebar).toHaveTextContent('Settings')
+    expect(screen.getByText('Are you in immediate danger?')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Close sidebar' }))
     expect(screen.queryByLabelText('Worker sidebar navigation')).not.toBeInTheDocument()
@@ -117,9 +121,7 @@ describe('role route guard', () => {
     window.localStorage.setItem('shromikshield-demo-role', 'worker')
 
     render(
-      <MemoryRouter initialEntries={['/management']}>
-        <RouteGroups />
-      </MemoryRouter>,
+      <TestApp initialEntries={['/management']} />,
     )
 
     expect(screen.getByText('This role cannot open this area')).toBeInTheDocument()
@@ -129,9 +131,7 @@ describe('role route guard', () => {
     window.localStorage.setItem('shromikshield-demo-role', 'worker')
 
     render(
-      <MemoryRouter initialEntries={['/operations/hazard-link']}>
-        <RouteGroups />
-      </MemoryRouter>,
+      <TestApp initialEntries={['/operations/hazard-link']} />,
     )
 
     expect(screen.getByText('This role cannot open this area')).toBeInTheDocument()
@@ -141,9 +141,7 @@ describe('role route guard', () => {
     // Safety officer can open /operations/cases/...
     window.localStorage.setItem('shromikshield-demo-role', 'officer')
     const { unmount: unmountOfficer } = render(
-      <MemoryRouter initialEntries={['/operations/cases/CASE-2026-024']}>
-        <RouteGroups />
-      </MemoryRouter>,
+      <TestApp initialEntries={['/operations/cases/CASE-2026-024']} />,
     )
     expect(screen.getByLabelText('Inspection note')).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Save assignment' })).toBeEnabled()
@@ -152,17 +150,13 @@ describe('role route guard', () => {
 
     // Safety officer cannot open /management or /worker/report
     const { unmount: unmountOfficerMgmt } = render(
-      <MemoryRouter initialEntries={['/management']}>
-        <RouteGroups />
-      </MemoryRouter>,
+      <TestApp initialEntries={['/management']} />,
     )
     expect(screen.getByText('This role cannot open this area')).toBeInTheDocument()
     unmountOfficerMgmt()
 
     const { unmount: unmountOfficerWorker } = render(
-      <MemoryRouter initialEntries={['/worker/report']}>
-        <RouteGroups />
-      </MemoryRouter>,
+      <TestApp initialEntries={['/worker/report']} />,
     )
     expect(screen.getByText('This role cannot open this area')).toBeInTheDocument()
     unmountOfficerWorker()
@@ -170,17 +164,13 @@ describe('role route guard', () => {
     // Admin cannot open /operations or /worker/report
     window.localStorage.setItem('shromikshield-demo-role', 'admin')
     const { unmount: unmountAdminOps } = render(
-      <MemoryRouter initialEntries={['/operations']}>
-        <RouteGroups />
-      </MemoryRouter>,
+      <TestApp initialEntries={['/operations']} />,
     )
     expect(screen.getByText('This role cannot open this area')).toBeInTheDocument()
     unmountAdminOps()
 
     render(
-      <MemoryRouter initialEntries={['/worker/report']}>
-        <RouteGroups />
-      </MemoryRouter>,
+      <TestApp initialEntries={['/worker/report']} />,
     )
     expect(screen.getByText('This role cannot open this area')).toBeInTheDocument()
   })

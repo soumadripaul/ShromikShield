@@ -1,14 +1,19 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { LandingPage } from './PublicPages'
+import { I18nProvider } from '@/i18n/I18nContext'
 
 describe('LandingPage', () => {
+  beforeEach(() => window.localStorage.setItem('shromikshield-language', 'en'))
+
   it('shows the complete signature feature set and an approved SDG context without a derived impact score', () => {
     render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>,
+      <I18nProvider>
+        <MemoryRouter>
+          <LandingPage />
+        </MemoryRouter>
+      </I18nProvider>,
     )
 
     expect(screen.getByText('RiskPulse')).toBeInTheDocument()

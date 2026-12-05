@@ -39,6 +39,7 @@ import {
 } from '@/demo/demoWorkflow'
 import { useAuth } from './app/roleContext'
 import type { ReportType } from '@/types/report'
+import { LanguageToggle, Localized, useI18n } from '@/i18n/I18nContext'
 import './App.css'
 
 type Page = 'report' | 'track'
@@ -50,6 +51,7 @@ const reportTypes: { id: ReportType; label: string; english: string; detail: str
 ]
 
 function App() {
+  const { locale } = useI18n()
   const location = useLocation()
   const navigate = useNavigate()
   const { logout } = useAuth()
@@ -296,6 +298,7 @@ function App() {
   }
 
   return (
+    <Localized>
     <div className="app-shell">
       <a className="skip-link" href="#worker-main-content">Skip to main content</a>
       <header className="topbar">
@@ -327,7 +330,7 @@ function App() {
           >
             <LogOut size={13} aria-hidden="true" /> লগআউট
           </button>
-          <span className="language-chip">বাংলা <ChevronRight size={14} /></span>
+          <LanguageToggle compact />
         </div>
       </header>
 
@@ -758,7 +761,7 @@ function App() {
                         <span><strong>ধরন</strong>{reportTypeLabel(report.type)}</span>
                         <span>
                           <strong>তৈরি হয়েছে</strong>
-                          {new Intl.DateTimeFormat('bn-BD', {
+                          {new Intl.DateTimeFormat(locale, {
                             dateStyle: 'medium',
                             timeStyle: 'short',
                           }).format(new Date(report.createdAt))}
@@ -768,7 +771,7 @@ function App() {
                           <span><strong>স্থান</strong>{report.location.factory} · {report.location.floor} · {report.location.department}</span>
                         )}
                       </div>
-                      <div className="original-submission">
+                      <div className="original-submission" data-i18n-skip>
                         <strong>মূল জমাদেওয়া বিষয়বস্তু</strong>
                         {report.originalText && <p>{report.originalText}</p>}
                         {report.originalAudio && <span>অডিও: {report.originalAudio.name}</span>}
@@ -858,6 +861,7 @@ function App() {
         <span>তাৎক্ষণিক বিপদে নিরাপদ জায়গায় যান—AI-এর জন্য অপেক্ষা করবেন না।</span>
       </footer>
     </div>
+    </Localized>
   )
 }
 
