@@ -2,10 +2,14 @@ import { AlertTriangle, ArrowRight, CheckCircle2, CircleX, Factory, MapPin } fro
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { PageHeader } from '@/components/shared/PageHeader'
+import { DemoDataBoundary } from '@/components/shared/DemoDataBoundary'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { setDemoHazardLinkDecision, useDemoWorkflow } from '@/demo/demoWorkflow'
 import type { CandidateReport, HazardLinkDecision } from '@/types/hazardLink'
+import { usePreviewRole } from './roleContext'
 import './RouteGroups.css'
 
 const candidates: CandidateReport[] = [
@@ -43,7 +47,10 @@ const candidates: CandidateReport[] = [
 
 export function HazardLinkPage() {
   const navigate = useNavigate()
-  const [decision, setDecision] = useState<HazardLinkDecision>('pending')
+  const workflow = useDemoWorkflow()
+  const decision = workflow.hazardLinkDecision
+  const canDecide = usePreviewRole() === 'officer'
+  const [pendingDecision, setPendingDecision] = useState<Exclude<HazardLinkDecision, 'pending'> | null>(null)
   const [selectedCandidate, setSelectedCandidate] = useState(candidates[0])
 
   return (
@@ -66,6 +73,7 @@ export function HazardLinkPage() {
         Decisions remain in this browser session and are not sent to an operational service.
       </div>
 
+      <DemoDataBoundary label="HazardLink candidates">
       <div className="hazard-link-grid">
         <Card className="candidate-panel">
           <CardHeader>
@@ -127,6 +135,20 @@ export function HazardLinkPage() {
               <p className="relationship-map-note">
                 Lines show matching context for review; they do not confirm one shared cause or physical root cause.
               </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>Cross-factory isolation check</CardTitle></CardHeader>
+            <CardContent>
+              <div className="isolation-check">
+                <Factory aria-hidden="true" />
+                <div>
+                  <strong>All candidates belong to the same sample factory</strong>
+                  <p>A similar report from another factory would remain separate and would not be offered for automatic linking.</p>
+                </div>
+                <StatusBadge label="Passed mock rule" variant="outline" />
+              </div>
             </CardContent>
           </Card>
 
@@ -210,11 +232,12 @@ export function HazardLinkPage() {
               {decision === 'pending' ? (
                 <div className="human-decision-actions">
                   <p>Confirm only after reviewing the evidence and deciding that the reports share the case context.</p>
+                  {!canDecide && <p className="role-readonly-note">Only the safety-officer demo role can record a HazardLink decision.</p>}
                   <div>
-                    <Button onClick={() => setDecision('confirmed')}>
+                    <Button disabled={!canDecide} onClick={() => setPendingDecision('confirmed')}>
                       <CheckCircle2 aria-hidden="true" /> Confirm relationship
                     </Button>
-                    <Button variant="outline" onClick={() => setDecision('rejected')}>
+                    <Button disabled={!canDecide} variant="outline" onClick={() => setPendingDecision('rejected')}>
                       <CircleX aria-hidden="true" /> Reject relationship
                     </Button>
                   </div>
@@ -230,7 +253,7 @@ export function HazardLinkPage() {
                     <strong>{decision === 'confirmed' ? 'Relationship confirmed in this session' : 'Relationship rejected in this session'}</strong>
                     <p>In a live workflow, this decision would require a server response and authorized officer permissions.</p>
                   </div>
-                  <Button variant="ghost" size="sm" onClick={() => setDecision('pending')}>
+                  <Button variant="ghost" size="sm" onClick={() => setDemoHazardLinkDecision('pending')}>
                     Reset decision
                   </Button>
                 </div>
@@ -246,6 +269,30 @@ export function HazardLinkPage() {
           </Card>
         </aside>
       </div>
+      </DemoDataBoundary>
+
+      <Dialog open={pendingDecision !== null} onOpenChange={(open) => !open && setPendingDecision(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{pendingDecision === 'confirmed' ? 'Confirm this relationship?' : 'Reject this relationship?'}</DialogTitle>
+            <DialogDescription>
+              This mock officer decision will be shared with the case timeline. Reports remain separate source observations.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingDecision(null)}>Cancel</Button>
+            <Button
+              variant={pendingDecision === 'rejected' ? 'destructive' : 'default'}
+              onClick={() => {
+                if (pendingDecision) setDemoHazardLinkDecision(pendingDecision)
+                setPendingDecision(null)
+              }}
+            >
+              {pendingDecision === 'confirmed' ? 'Confirm relationship' : 'Reject suggestion'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   )
 }

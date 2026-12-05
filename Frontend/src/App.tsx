@@ -27,8 +27,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { reportService } from '@/services/reportService'
-import type { Report, ReportType } from '@/types/report'
+import {
+  createDemoReport,
+  findDemoReport,
+  requestDemoReopening,
+  type DemoReport,
+} from '@/demo/demoWorkflow'
+import type { ReportType } from '@/types/report'
 import './App.css'
 
 type Page = 'report' | 'track'
@@ -62,10 +67,12 @@ function App() {
   const [recordingError, setRecordingError] = useState('')
   const [submitError, setSubmitError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [report, setReport] = useState<Report | null>(null)
+  const [report, setReport] = useState<DemoReport | null>(null)
   const [referenceInput, setReferenceInput] = useState('')
   const [trackState, setTrackState] = useState<'idle' | 'found' | 'not-found'>('idle')
   const [copyMessage, setCopyMessage] = useState('')
+  const [transcriptionState, setTranscriptionState] = useState<'idle' | 'processing' | 'ready' | 'failed'>('idle')
+  const [analysisVisible, setAnalysisVisible] = useState(false)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const discardRecordingRef = useRef(false)
@@ -134,6 +141,7 @@ function App() {
         })
         setAudioFile(file)
         setAudioUrl(URL.createObjectURL(recordingBlob))
+        setTranscriptionState('idle')
         setRecording(false)
         setRecordingSeconds(0)
       }
@@ -154,6 +162,8 @@ function App() {
   function removeAudio() {
     setAudioFile(null)
     setAudioUrl(null)
+    setTranscriptionState('idle')
+    setTranscriptReview('')
   }
 
   function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
@@ -180,7 +190,7 @@ function App() {
 
     setIsSubmitting(true)
     try {
-      const newReport = await reportService.create({
+      const newReport = createDemoReport({
         type: reportType,
         originalText: description,
         originalAudio: audioFile,
@@ -215,7 +225,7 @@ function App() {
       setTrackState('idle')
       return
     }
-    const matchedReport = await reportService.findByReference(referenceInput)
+    const matchedReport = findDemoReport(referenceInput)
     setReport(matchedReport)
     setTrackState(matchedReport ? 'found' : 'not-found')
   }
@@ -246,6 +256,8 @@ function App() {
     setCopyMessage('')
     setTrackState('idle')
     setTranscriptReview('')
+    setTranscriptionState('idle')
+    setAnalysisVisible(false)
     setReopeningRequested(false)
     setReopeningReason('')
     navigate('/worker/report')
@@ -263,6 +275,18 @@ function App() {
 
   const reportTypeLabel = (type: ReportType) =>
     reportTypes.find((option) => option.id === type)?.label ?? 'রিপোর্ট'
+
+  function simulateTranscript(result: 'ready' | 'failed') {
+    setTranscriptionState('processing')
+    window.setTimeout(() => {
+      setTranscriptionState(result)
+      if (result === 'ready') {
+        setTranscriptReview('সেলাই মেশিনের গার্ডটি ঢিলা এবং কাপড় চলন্ত অংশে আটকে যাচ্ছে।')
+      } else {
+        setTranscriptReview('')
+      }
+    }, 450)
+  }
 
   return (
     <div className="app-shell">
@@ -415,16 +439,46 @@ function App() {
                       <div className="transcript-review">
                         <label htmlFor="transcript-review">
                           <strong>এআই ট্রান্সক্রিপ্ট পর্যালোচনা</strong>
-                          <span>নমুনা পরামর্শ—মূল অডিও অপরিবর্তিত থাকবে</span>
+                          <span>Demo AI state—মূল অডিও অপরিবর্তিত থাকবে</span>
                         </label>
+                        <div className="demo-ai-controls" aria-label="Demo transcription states">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={transcriptionState === 'processing'}
+                            onClick={() => simulateTranscript('ready')}
+                          >
+                            সফল transcript দেখুন
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={transcriptionState === 'processing'}
+                            onClick={() => simulateTranscript('failed')}
+                          >
+                            AI failure দেখুন
+                          </Button>
+                        </div>
+                        {transcriptionState === 'processing' && (
+                          <p className="ai-state ai-processing" role="status">Demo transcription প্রক্রিয়াধীন… রিপোর্ট submission এখনো available।</p>
+                        )}
+                        {transcriptionState === 'failed' && (
+                          <p className="ai-state ai-failed" role="alert">Demo AI অডিও বুঝতে পারেনি। মূল অডিওসহ রিপোর্ট জমা দেওয়া যাবে।</p>
+                        )}
+                        {transcriptionState === 'ready' && (
+                          <p className="ai-state ai-ready" role="status">Demo transcript তৈরি হয়েছে—জমা দেওয়ার আগে সংশোধন করুন।</p>
+                        )}
                         <Textarea
                           id="transcript-review"
                           value={transcriptReview}
                           onChange={(event) => setTranscriptReview(event.target.value)}
                           placeholder="রেকর্ডে কী বলা হয়েছে তা লিখে সংশোধন করুন"
                           rows={3}
+                          disabled={transcriptionState === 'processing'}
                         />
-                        {!transcriptReview && (
+                        {!transcriptReview && transcriptionState !== 'processing' && (
                           <p>ট্রান্সক্রিপ্ট না পেলেও মূল অডিওসহ রিপোর্ট জমা দেওয়া যাবে।</p>
                         )}
                       </div>
@@ -458,12 +512,33 @@ function App() {
                         removeAudio()
                         setAudioFile(file)
                         setAudioUrl(URL.createObjectURL(file))
+                        setTranscriptionState('idle')
                         event.target.value = ''
                       }}
                     />
                     <button className="text-action" type="button" onClick={() => audioInputRef.current?.click()}>
                       <Upload size={15} /> আগে থেকে থাকা অডিও যোগ করুন
                     </button>
+                    {(description.trim() || transcriptReview.trim()) && (
+                      <div className="demo-analysis-panel">
+                        <div>
+                          <strong>Demo AI hazard understanding</strong>
+                          <span>মূল submission থেকে আলাদা suggestion</span>
+                        </div>
+                        {!analysisVisible ? (
+                          <Button type="button" variant="outline" size="sm" onClick={() => setAnalysisVisible(true)}>
+                            Demo analysis দেখুন
+                          </Button>
+                        ) : (
+                          <dl>
+                            <div><dt>Suggested category</dt><dd>H04 · Machinery hazards</dd></div>
+                            <div><dt>Extracted context</dt><dd>Machine guard · Sewing area</dd></div>
+                            <div><dt>Missing information</dt><dd>Machine/asset ID not provided</dd></div>
+                            <div><dt>Uncertainty</dt><dd>Worker correction and officer review required</dd></div>
+                          </dl>
+                        )}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
 
@@ -649,6 +724,7 @@ function App() {
                         ) : (
                           <form onSubmit={(event) => {
                             event.preventDefault()
+                            requestDemoReopening(report.reference, reopeningReason.trim())
                             setReopeningRequested(true)
                           }}>
                             <label htmlFor="reopening-reason">সমাধান সম্পূর্ণ হয়নি—অনুরোধ লিখুন</label>
@@ -689,6 +765,12 @@ function App() {
             <div className="emergency-top"><span><AlertTriangle size={17} /></span><small>জরুরি নির্দেশনা</small></div>
             <h2>এখনই বিপদে আছেন?</h2>
             <p>AI বা রিপোর্ট প্রক্রিয়ার জন্য অপেক্ষা করবেন না। নিরাপদ হলে বিপদের জায়গা থেকে সরে যান এবং কাছের দায়িত্বপ্রাপ্ত ব্যক্তি বা নিরাপত্তা প্রতিনিধিকে জানান।</p>
+            <div className="emergency-contacts">
+              <strong>Demo contact guidance</strong>
+              <span>On-site safety desk: factory-approved number প্রয়োজন</span>
+              <a href="https://rsc-bd.org/health-safety/" target="_blank" rel="noreferrer">Independent safety channel information</a>
+              <small>External integration বা endorsement দাবি করা হচ্ছে না।</small>
+            </div>
             <div className="emergency-foot"><ShieldCheck size={15} /> আপনার নিরাপত্তা আগে</div>
           </Card>
           <div className="rail-section-title"><span>রিপোর্ট করার ধাপ</span></div>

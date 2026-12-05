@@ -2,14 +2,24 @@ import { AlertTriangle, CheckCircle2, Clock3, FileImage, ShieldCheck, Users } fr
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { PageHeader } from '@/components/shared/PageHeader'
+import { DemoDataBoundary } from '@/components/shared/DemoDataBoundary'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  addDemoRemediationEvidence,
+  setDemoVerification,
+  updateDemoAction,
+  updateDemoAssignment,
+  useDemoWorkflow,
+  type DemoActionStatus,
+} from '@/demo/demoWorkflow'
+import { usePreviewRole } from './roleContext'
 import './RouteGroups.css'
 
-type ActionStatus = 'planned' | 'in-progress' | 'completed'
+type ActionStatus = DemoActionStatus
 
 const linkedSourceReports = [
   {
@@ -43,31 +53,29 @@ const actionStatusLabels: Record<ActionStatus, string> = {
 
 export function CaseDetailPage({ caseId }: { caseId: string }) {
   const navigate = useNavigate()
+  const workflow = useDemoWorkflow()
+  const sharedCase = workflow.caseState
+  const currentRole = usePreviewRole()
+  const canManageAction = currentRole === 'officer'
+  const canVerify = currentRole === 'verifier'
   const [selectedSourceReference, setSelectedSourceReference] = useState(linkedSourceReports[0].reference)
-  const [officer, setOfficer] = useState('Safety officer — Shift A')
-  const [actionOwner, setActionOwner] = useState('Line maintenance team')
+  const [officer, setOfficer] = useState(sharedCase.assignedOfficer)
+  const [actionOwner, setActionOwner] = useState(sharedCase.actionOwner)
   const [draftOfficer, setDraftOfficer] = useState(officer)
   const [draftActionOwner, setDraftActionOwner] = useState(actionOwner)
   const [assignmentSaved, setAssignmentSaved] = useState(false)
-  const [assignmentAudit, setAssignmentAudit] = useState<
-    { officer: string; actionOwner: string } | null
-  >(null)
-  const [actionDescription, setActionDescription] = useState('Repair and secure machine guard')
-  const [actionDueDate, setActionDueDate] = useState('2026-12-04')
-  const [actionStatus, setActionStatus] = useState<ActionStatus>('in-progress')
+  const [actionDescription, setActionDescription] = useState(sharedCase.actionDescription)
+  const [actionDueDate, setActionDueDate] = useState(sharedCase.actionDueDate)
+  const [actionStatus, setActionStatus] = useState<ActionStatus>(sharedCase.actionStatus)
   const [draftActionDescription, setDraftActionDescription] = useState(actionDescription)
   const [draftActionDueDate, setDraftActionDueDate] = useState(actionDueDate)
   const [draftActionStatus, setDraftActionStatus] = useState<ActionStatus>(actionStatus)
   const [actionEditorOpen, setActionEditorOpen] = useState(false)
   const [actionSaved, setActionSaved] = useState(false)
-  const [actionAudit, setActionAudit] = useState<string | null>(null)
-  const [remediationFile, setRemediationFile] = useState<File | null>(null)
-  const [verificationDecision, setVerificationDecision] = useState<'pending' | 'verified' | 'reopened'>('pending')
-  const [verificationNote, setVerificationNote] = useState('')
-  const [reopeningRequest] = useState<{
-    reason: string
-    submitted: boolean
-  }>({ reason: 'Guard remains loose after maintenance; another worker reported movement.', submitted: true })
+  const verificationDecision = sharedCase.verificationDecision
+  const [verificationNote, setVerificationNote] = useState(sharedCase.verificationNote)
+  const [verificationError, setVerificationError] = useState('')
+  const reopeningRequest = sharedCase.workerReopeningRequest
 
   if (caseId !== 'CASE-2026-024') {
     return (
@@ -94,7 +102,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
     event.preventDefault()
     setOfficer(draftOfficer)
     setActionOwner(draftActionOwner)
-    setAssignmentAudit({ officer: draftOfficer, actionOwner: draftActionOwner })
+    updateDemoAssignment(draftOfficer, draftActionOwner)
     setAssignmentSaved(true)
   }
 
@@ -105,7 +113,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
     setActionDescription(draftActionDescription.trim())
     setActionDueDate(draftActionDueDate)
     setActionStatus(draftActionStatus)
-    setActionAudit(actionStatusLabels[draftActionStatus])
+    updateDemoAction(draftActionDescription.trim(), draftActionDueDate, draftActionStatus)
     setActionSaved(true)
   }
 
@@ -118,6 +126,16 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
           month: 'short',
           year: 'numeric',
         })
+  }
+
+  function recordVerification(decision: 'verified' | 'reopened') {
+    setVerificationError('')
+    try {
+      setDemoVerification(decision, verificationNote.trim())
+      if (decision === 'reopened') setActionStatus('in-progress')
+    } catch (error) {
+      setVerificationError(error instanceof Error ? error.message : 'The demo verification could not be recorded.')
+    }
   }
 
   return (
@@ -152,6 +170,8 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
         Changes remain in this browser session and are not sent to an operational service.
       </div>
 
+      <DemoDataBoundary label="case record">
+      <>
       <div className="case-summary-grid">
         <Card>
           <CardHeader>
@@ -197,6 +217,10 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
           </CardHeader>
           <CardContent>
             <div className="verifier-review">
+              <div className="verifier-identity">
+                <StatusBadge label={canVerify ? 'Verifier controls enabled' : 'Read-only for current role'} variant="secondary" />
+                <span>{sharedCase.verifier}</span>
+              </div>
               <p>
                 Separate action completion from closure. Review the remediation evidence
                 and inspection note before recording a verifier decision.
@@ -208,13 +232,14 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                 onChange={(event) => setVerificationNote(event.target.value)}
                 rows={3}
                 placeholder="Record an inspection observation"
+                disabled={!canVerify}
               />
               <div className="verifier-actions">
                 <Button
                   type="button"
                   size="sm"
-                  disabled={!remediationFile}
-                  onClick={() => setVerificationDecision('verified')}
+                  disabled={!canVerify || actionStatus !== 'completed' || !sharedCase.remediationEvidenceName || !verificationNote.trim()}
+                  onClick={() => recordVerification('verified')}
                 >
                   <ShieldCheck aria-hidden="true" />
                   Verify closure
@@ -223,19 +248,23 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setVerificationDecision('reopened')}
+                  disabled={!canVerify || !verificationNote.trim()}
+                  onClick={() => recordVerification('reopened')}
                 >
                   Reopen case
                 </Button>
               </div>
-              {!remediationFile && (
-                <p className="verifier-help">Add remediation evidence before verification.</p>
-              )}
+              <ul className="verification-checklist">
+                <li data-complete={actionStatus === 'completed'}>Corrective action marked completed</li>
+                <li data-complete={Boolean(sharedCase.remediationEvidenceName)}>Remediation evidence attached</li>
+                <li data-complete={Boolean(verificationNote.trim())}>Verifier inspection note recorded</li>
+              </ul>
+              {verificationError && <p className="inline-error" role="alert">{verificationError}</p>}
             </div>
           </CardContent>
         </Card>
 
-        {reopeningRequest.submitted && (
+        {reopeningRequest && (
           <Card>
             <CardHeader>
               <CardTitle>Worker reopening request</CardTitle>
@@ -244,7 +273,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
               <div className="worker-reopen-request">
                 <StatusBadge label="Pending officer review" variant="secondary" />
                 <p>{reopeningRequest.reason}</p>
-                <span>Submitted by worker representative · 04 Dec 2026</span>
+                <span>{reopeningRequest.reference} · Submitted by worker representative</span>
               </div>
             </CardContent>
           </Card>
@@ -263,7 +292,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                     ? 'Verified closure'
                     : verificationDecision === 'reopened'
                       ? 'Case reopened'
-                      : remediationFile
+                      : sharedCase.remediationEvidenceName
                         ? 'Evidence ready for verifier review'
                         : 'Awaiting remediation evidence'}
                 </strong>
@@ -360,6 +389,24 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                     <p>03 Dec 2026 · Line maintenance team</p>
                   </div>
                 </li>
+                {workflow.hazardLinkDecision !== 'pending' && (
+                  <li>
+                    <span className="timeline-marker" />
+                    <div>
+                      <strong>HazardLink relationship {workflow.hazardLinkDecision}</strong>
+                      <p>Shared mock workflow · Human officer decision</p>
+                    </div>
+                  </li>
+                )}
+                {workflow.recurrenceDecision !== 'pending' && (
+                  <li>
+                    <span className="timeline-marker" />
+                    <div>
+                      <strong>Recurrence suggestion {workflow.recurrenceDecision}</strong>
+                      <p>Compared with CASE-2026-009 · Human officer decision</p>
+                    </div>
+                  </li>
+                )}
               </ol>
             </CardContent>
           </Card>
@@ -384,11 +431,11 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                   <div><dt>Owner</dt><dd>{actionOwner}</dd></div>
                   <div><dt>Due</dt><dd>{formatCaseDate(actionDueDate)}</dd></div>
                 </dl>
-                {remediationFile ? (
+                {sharedCase.remediationEvidenceName ? (
                   <div className="remediation-evidence">
                     <FileImage aria-hidden="true" />
                     <div>
-                      <strong>{remediationFile.name}</strong>
+                      <strong>{sharedCase.remediationEvidenceName}</strong>
                       <p>Remediation evidence · Original upload</p>
                     </div>
                     <StatusBadge label="Submitted" variant="outline" />
@@ -408,23 +455,31 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                     id="remediation-evidence"
                     type="file"
                     accept="image/*,.pdf"
-                    onChange={(event) => setRemediationFile(event.target.files?.[0] ?? null)}
+                    disabled={!canManageAction}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] ?? null
+                      if (file) addDemoRemediationEvidence(file.name)
+                    }}
                   />
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setDraftActionDescription(actionDescription)
-                    setDraftActionDueDate(actionDueDate)
-                    setDraftActionStatus(actionStatus)
-                    setActionSaved(false)
-                    setActionEditorOpen((open) => !open)
-                  }}
-                >
-                  {actionEditorOpen ? 'Close action editor' : 'Update action'}
-                </Button>
+                {canManageAction ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setDraftActionDescription(actionDescription)
+                      setDraftActionDueDate(actionDueDate)
+                      setDraftActionStatus(actionStatus)
+                      setActionSaved(false)
+                      setActionEditorOpen((open) => !open)
+                    }}
+                  >
+                    {actionEditorOpen ? 'Close action editor' : 'Update action'}
+                  </Button>
+                ) : (
+                  <p className="role-readonly-note">Only the safety-officer demo role can update corrective actions.</p>
+                )}
                 {actionEditorOpen && (
                   <form className="action-editor-form" onSubmit={saveAction}>
                     <div className="assignment-field">
@@ -506,62 +561,16 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
             </CardHeader>
             <CardContent>
               <ol className="audit-list">
-                <li>
-                  <CheckCircle2 aria-hidden="true" />
-                  <div>
-                    <strong>Case opened</strong>
-                    <span>02 Dec 2026 · Safety officer — Shift A</span>
-                  </div>
-                </li>
-                <li>
-                  <ShieldCheck aria-hidden="true" />
-                  <div>
-                    <strong>Action owner assigned</strong>
-                    <span>03 Dec 2026 · Safety officer — Shift A</span>
-                  </div>
-                </li>
-                {assignmentAudit && (
-                  <li>
-                    <Users aria-hidden="true" />
-                    <div>
-                      <strong>Assignment updated</strong>
-                      <span>
-                        {assignmentAudit.officer} · {assignmentAudit.actionOwner}
-                      </span>
-                    </div>
-                  </li>
-                )}
-                {actionAudit && (
-                  <li>
+                {workflow.audit.map((event) => (
+                  <li key={event.id}>
                     <CheckCircle2 aria-hidden="true" />
                     <div>
-                      <strong>Corrective action updated</strong>
-                      <span>{actionAudit}</span>
+                      <strong>{event.title}</strong>
+                      <span>{event.time} · {event.actor}</span>
+                      <span>{event.detail}</span>
                     </div>
                   </li>
-                )}
-                {remediationFile && (
-                  <li>
-                    <FileImage aria-hidden="true" />
-                    <div>
-                      <strong>Remediation evidence submitted</strong>
-                      <span>{remediationFile.name}</span>
-                    </div>
-                  </li>
-                )}
-                {verificationDecision !== 'pending' && (
-                  <li>
-                    <ShieldCheck aria-hidden="true" />
-                    <div>
-                      <strong>
-                        {verificationDecision === 'verified'
-                          ? 'Closure verified'
-                          : 'Case reopened'}
-                      </strong>
-                      <span>Authorized verifier · {verificationNote || 'No additional note'}</span>
-                    </div>
-                  </li>
-                )}
+                ))}
               </ol>
             </CardContent>
           </Card>
@@ -577,6 +586,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                   <select
                     id="assigned-officer"
                     value={draftOfficer}
+                    disabled={!canManageAction}
                     onChange={(event) => {
                       setDraftOfficer(event.target.value)
                       setAssignmentSaved(false)
@@ -592,6 +602,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                   <select
                     id="action-owner"
                     value={draftActionOwner}
+                    disabled={!canManageAction}
                     onChange={(event) => {
                       setDraftActionOwner(event.target.value)
                       setAssignmentSaved(false)
@@ -602,7 +613,7 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                     <option>Production supervisor</option>
                   </select>
                 </div>
-                <Button type="submit" size="sm">
+                <Button type="submit" size="sm" disabled={!canManageAction}>
                   <Users aria-hidden="true" />
                   Save assignment
                 </Button>
@@ -611,11 +622,14 @@ export function CaseDetailPage({ caseId }: { caseId: string }) {
                     Assignment updated in this browser session only; no operational service was notified.
                   </p>
                 )}
+                {!canManageAction && <p className="role-readonly-note">Assignment is read-only for the verifier demo role.</p>}
               </form>
             </CardContent>
           </Card>
         </aside>
       </div>
+      </>
+      </DemoDataBoundary>
     </section>
   )
 }

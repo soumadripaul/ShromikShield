@@ -15,7 +15,15 @@ export type ReportCreateInput = {
   transcriptReview?: string
 }
 
-export type Report = ReportCreateInput & {
+export type StoredEvidence = {
+  name: string
+  type: string
+  size: number
+}
+
+export type Report = Omit<ReportCreateInput, 'originalAudio' | 'photoEvidence'> & {
+  originalAudio: StoredEvidence | null
+  photoEvidence: StoredEvidence | null
   isSampleData: true
   reference: string
   createdAt: string

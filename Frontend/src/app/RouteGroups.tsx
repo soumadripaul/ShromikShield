@@ -9,10 +9,10 @@ import { HazardMapPage } from './HazardMapPage'
 import { LandingPage, LoginPage } from './PublicPages'
 import { ManagementDashboardPage } from './ManagementDashboardPage'
 import App from '../App'
+import { PreviewRoleContext, type PreviewRole } from './roleContext'
 import './RouteGroups.css'
 
 type RouteGroup = 'public' | 'operations' | 'management'
-type PreviewRole = 'worker' | 'officer' | 'verifier' | 'management'
 
 const groupNavigation: Record<RouteGroup, { to: string; label: string }[]> = {
   public: [
@@ -121,7 +121,9 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
         </div>
       </header>
       <main id="route-main-content" className="route-group-content" tabIndex={-1}>
-        <Outlet />
+        <PreviewRoleContext.Provider value={role}>
+          <Outlet />
+        </PreviewRoleContext.Provider>
       </main>
     </div>
   )

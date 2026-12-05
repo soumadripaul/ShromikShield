@@ -1662,3 +1662,41 @@
     grid-column: 2;
   }
 }
+
+.demo-credentials { display: grid; gap: 5px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--muted) 55%, white); font-size: 12px; }
+.demo-credentials span { overflow-wrap: anywhere; }
+.demo-credentials small { color: var(--muted-foreground); }
+.officer-evidence-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.officer-evidence-preview > div { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); }
+.officer-evidence-preview p { margin: 6px 0; }
+.officer-evidence-preview span { color: var(--muted-foreground); font-size: 11px; }
+.riskpulse-panel, .recurrence-review { display: grid; gap: 12px; }
+.riskpulse-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.riskpulse-panel dl, .map-zone-details { display: grid; gap: 8px; margin: 0; }
+.riskpulse-panel dl div, .map-zone-details div { display: grid; grid-template-columns: minmax(115px, .65fr) 1fr; gap: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+.riskpulse-panel dt, .map-zone-details dt { color: var(--muted-foreground); font-size: 11px; }
+.riskpulse-panel dd, .map-zone-details dd { margin: 0; font-size: 12px; font-weight: 600; }
+.riskpulse-warning { display: flex; gap: 8px; padding: 10px; border-radius: 9px; background: #fff5ea; color: #7e4b13; font-size: 11px; }
+.riskpulse-warning svg { width: 16px; flex: 0 0 auto; }
+.riskpulse-panel label { display: grid; gap: 5px; font-size: 11px; font-weight: 600; }
+.recurrence-review p { margin: 0; font-size: 12px; }
+.recurrence-review ul { margin: 0; padding-left: 18px; color: var(--muted-foreground); font-size: 11px; }
+.recurrence-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.isolation-check { display: flex; align-items: flex-start; gap: 10px; }
+.isolation-check > svg { flex: 0 0 auto; width: 18px; color: var(--primary); }
+.isolation-check div { flex: 1; }
+.isolation-check p { margin: 4px 0 0; color: var(--muted-foreground); font-size: 11px; }
+.map-zone small { display: block; max-width: 120px; margin-top: 3px; font-size: 9px; line-height: 1.25; }
+.map-zone[aria-pressed="true"] { outline: 3px solid #173f57; outline-offset: 3px; }
+.verifier-identity { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 11px; }
+.verification-checklist { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.verification-checklist li { position: relative; padding-left: 20px; color: var(--muted-foreground); font-size: 11px; }
+.verification-checklist li::before { content: "○"; position: absolute; left: 0; color: #8b98a0; }
+.verification-checklist li[data-complete="true"] { color: #176344; }
+.verification-checklist li[data-complete="true"]::before { content: "✓"; color: #176344; font-weight: 700; }
+.role-readonly-note { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--muted); color: var(--muted-foreground); font-size: 11px; }
+
+@media (max-width: 760px) {
+  .officer-evidence-preview { grid-template-columns: 1fr; }
+  .riskpulse-panel dl div, .map-zone-details div { grid-template-columns: 1fr; gap: 3px; }
+}
