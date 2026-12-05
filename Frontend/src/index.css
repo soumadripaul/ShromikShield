@@ -52,6 +52,9 @@
 
 :root {
   font-family: "Geist Variable", "Noto Sans Bengali", "Nirmala UI", sans-serif;
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -194,7 +197,28 @@
 }
 body { font-size: 15px; }
 html[lang='bn'] { font-family: 'Noto Sans Bengali', 'Nirmala UI', 'Geist Variable', sans-serif; }
+html[lang='bn'] { font-size: 106.25%; }
+html[lang='bn'] body { font-size: 16px; line-height: 1.65; }
 html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-spacing: normal; line-height: 1.32; }
+:where(.route-group-shell,.app-shell) { display: flex; flex-direction: column; min-height: 100vh; }
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 8px var(--layout-page-gutter);
+  border-top: 1px solid #2b4055;
+  background: #101e34;
+  color: #b7c8d8;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+.site-footer strong { color: #e6f4fb; }
+html[lang='bn'] .site-footer { font-size: 0.8rem; }
 :where(.route-group-shell,.app-shell) [data-slot='card'] { min-width: 0; box-shadow: var(--shadow-sm); }
 :where(.route-group-shell,.app-shell) [data-slot='button'] { white-space: normal; line-height: 1.35; text-align: center; }
 :where(.route-group-shell,.app-shell) [data-slot='button']:not(:disabled):active { transform: translateY(1px); }
@@ -292,7 +316,6 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
 .route-group-shell .feature-card [data-slot='card-title'] { font-size: 1.06rem; overflow-wrap: anywhere; }
 .route-group-shell .feature-card p { font-size: .88rem; line-height: 1.65; }
 .route-group-shell .feature-card:hover { border-color: color-mix(in srgb,var(--feature-color) 45%,white); box-shadow: var(--shadow-md); }
-.route-group-shell .landing-sdg-note { margin: 0; border-radius: 18px; border-left: 4px solid #168369; background: linear-gradient(105deg,#e7f7ee,white 65%); }
 .route-group-shell .landing-impact { margin: 0; padding: 0; background: transparent; gap: 18px; }
 .route-group-shell .landing-impact > div { border: 1px solid var(--border); border-top: 3px solid #2497a3; border-radius: 16px; padding: 22px; background: white; }
 
@@ -409,9 +432,6 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
 .route-group-shell .department-head { background: #eaf0f7; color: #31475e; }
 .route-group-shell .department-row:not(.department-head):nth-child(even) { background: #f7f9fc; }
 .route-group-shell .admin-assignment-card { border-top: 3px solid #285c99; }
-.route-group-shell .sdg-impact-card { border-top: 3px solid #168369; }
-.route-group-shell .sdg-pillar-item { border: 1px solid #d0e7df; border-radius: 12px; background: #f0f8f5; }
-.route-group-shell .sdg-pillar-item svg { color: #168369; }
 .route-group-shell .settings-card-title svg { color: #087b88; }
 .route-group-shell .settings-checkbox-row { border-radius: 12px; background: #f6f9fc; }
 .route-group-shell .settings-checkbox-row:focus-within { border-color: #85c6cd; background: #edf8f8; }
@@ -591,10 +611,6 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
 :where(:root:not(.light):not([data-theme='light'])) .nav-icon { border: 1px solid #344359; background: #111d2e; }
 :where(:root:not(.light):not([data-theme='light'])) .nav-item.active .nav-icon { color: #a2ecd7; border-color: #344359; }
 :where(:root:not(.light):not([data-theme='light'])) .nav-item small { color: #a9bbd0; }
-:where(:root:not(.light):not([data-theme='light'])) .sidebar-foot { border: 1px solid #344359; background: #111d2e; }
-:where(:root:not(.light):not([data-theme='light'])) .sidebar-help-icon { color: #a9bbd0; }
-:where(:root:not(.light):not([data-theme='light'])) .sidebar-foot p { color: #e3eaf5; }
-:where(:root:not(.light):not([data-theme='light'])) .sidebar-foot>span { color: #a9bbd0; }
 :where(:root:not(.light):not([data-theme='light'])) .eyebrow { color: #a9bbd0; }
 :where(:root:not(.light):not([data-theme='light'])) .page-heading h1, :where(:root:not(.light):not([data-theme='light'])) .mobile-heading h1 { color: #e3eaf5; }
 :where(:root:not(.light):not([data-theme='light'])) .page-heading p { color: #a9bbd0; }
@@ -736,7 +752,6 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
 :where(:root:not(.light):not([data-theme='light'])) .sidebar-label { color: #a9bbd0; }
 :where(:root:not(.light):not([data-theme='light'])) .nav-item small { color: #a9bbd0; }
 :where(:root:not(.light):not([data-theme='light'])) .nav-indicator { background: #234c4e; }
-:where(:root:not(.light):not([data-theme='light'])) .sidebar-help-icon { color: #8de4e7; }
 :where(:root:not(.light):not([data-theme='light'])) .page-heading h1, :where(:root:not(.light):not([data-theme='light'])) .mobile-heading h1 { color: var(--foreground); }
 :where(:root:not(.light):not([data-theme='light'])) .form-card:focus-within { border-color: color-mix(in oklch, var(--primary), #344359 55%); }
 :where(:root:not(.light):not([data-theme='light'])) .section-number { background: #111d2e; border-color: #344359; color: #9fe7ef; }
@@ -764,7 +779,6 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .feature-card { background: linear-gradient(155deg,var(--feature-tint),#111d2e 50%); }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .feature-card .feature-icon { border: 1px solid color-mix(in srgb,var(--feature-color) 20%,#344359); }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .feature-card:hover { border-color: color-mix(in srgb,var(--feature-color) 45%,#344359); }
-:where(:root:not(.light):not([data-theme='light'])) .route-group-shell .landing-sdg-note { background: linear-gradient(105deg,#1b3225,#111d2e 65%); }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .landing-impact > div { background: #111d2e; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell:has(.login-page) { background: radial-gradient(ellipse at 50% 0,#19283d,transparent 55%),#111d2e; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .login-card { border: 1px solid #344359; }
@@ -807,8 +821,6 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .management-page .page-header-eyebrow { color: #a6c4e8; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .department-head { background: #111d2e; color: #e3eaf5; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .department-row:not(.department-head):nth-child(even) { background: #111d2e; }
-:where(:root:not(.light):not([data-theme='light'])) .route-group-shell .sdg-pillar-item { border: 1px solid #344359; background: #111d2e; }
-:where(:root:not(.light):not([data-theme='light'])) .route-group-shell .sdg-pillar-item svg { color: #9fefdc; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .settings-card-title svg { color: #9fe7ef; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .settings-checkbox-row { background: #111d2e; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .settings-checkbox-row:focus-within { border-color: #344359; background: #111d2e; }
@@ -897,7 +909,6 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .feature-card [data-slot="card-title"] { color:#f1f5f9; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .feature-card p { color:#aabbd0; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .feature-card:hover { border-color:var(--feature-color); }
-:where(:root:not(.light):not([data-theme='light'])) .route-group-shell .landing-sdg-note { background:linear-gradient(110deg,#142f2d,#111d2e 60%); border-color:#2c5c50; border-left:3px solid #10b981; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .landing-impact > div { background:#111d2e; border-color:#2d4056; border-top:2px solid #2595aa; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .role-option-card { background:#101c2e; border-color:#2e4059; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .role-option-card.selected { background:#143145; border-color:#30c1db; box-shadow:0 0 0 2px #00d4ff15; }
@@ -958,8 +969,6 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .verification-gap { background:#33271f; border-color:#735332; color:#ffd4a3; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .department-head { background:#1c2c43; color:#d1deee; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .department-row:not(.department-head):nth-child(even) { background:#142136; }
-:where(:root:not(.light):not([data-theme='light'])) .route-group-shell .sdg-pillar-item { background:#152e2c; border-color:#2a574d; }
-:where(:root:not(.light):not([data-theme='light'])) .route-group-shell .sdg-pillar-item svg { color:#6ee7b7; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .settings-checkbox-row, :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .settings-actions-bar { background:#142237; border-color:#30415a; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .settings-checkbox-row:focus-within { background:#173144; border-color:#438eab; }
 :where(:root:not(.light):not([data-theme='light'])) .route-group-shell .settings-card-title svg { color:#50d4e7; }
@@ -1163,7 +1172,7 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
 /* Progressive enhancement: no JS/observer and never hide content. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion:no-preference) {
-    .route-group-shell :is(.landing-feature-grid > .feature-card,.landing-sdg-note,.landing-impact > div) {
+    .route-group-shell :is(.landing-feature-grid > .feature-card,.landing-impact > div) {
       animation:ss-motion-scroll linear both;
       animation-timeline:view();
       animation-range:entry 0% entry 55%;
@@ -1250,7 +1259,7 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
   .route-group-shell .landing-hero::before { animation:none; }
   .route-group-shell .landing-preview::before { height:86px; animation:none; }
   .route-group-shell :is(.landing-copy h1,.landing-copy > p,.landing-actions,.landing-preview,.preview-metrics > div,.preview-list > div) { animation-delay:0ms; animation-duration:300ms; }
-  .route-group-shell :is(.landing-feature-grid > .feature-card,.landing-sdg-note,.landing-impact > div) { animation:none; }
+  .route-group-shell :is(.landing-feature-grid > .feature-card,.landing-impact > div) { animation:none; }
   .route-group-shell :is(.officer-metrics,.management-metrics) > .metric-card { animation-delay:0ms; }
   .route-group-shell .hl-graph-svg path[stroke-dasharray='6 4'] { animation:none; }
 }
@@ -1354,7 +1363,7 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
   .route-group-shell .landing-preview:hover { animation-play-state:running,paused; }
 }
 @supports (animation-timeline:view()) {
-  .route-group-shell :is(.landing-feature-grid > .feature-card,.landing-sdg-note,.landing-impact > div) {
+  .route-group-shell :is(.landing-feature-grid > .feature-card,.landing-impact > div) {
     animation:ss4-reveal linear both; animation-timeline:view(); animation-range:entry 0% entry 70%;
   }
 }
@@ -1445,9 +1454,9 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
 .route-group-shell :is(.officer-dashboard,.hazard-link-page,.hazard-map-page,.case-detail-page,.management-page,.settings-page,.route-placeholder) .page-header > div:first-child { animation:ss5-enter .62s var(--ss5-ease) both; }
 
 /* Dedicated decorative top rails. Absolutely positioned; no hit testing. */
-.route-group-shell :is(.metric-card,.officer-queue-card,.shieldverify-card,.chart-card,.admin-assignment-card,.sdg-impact-card,.settings-grid > [data-slot='card'],.login-card),
+.route-group-shell :is(.metric-card,.officer-queue-card,.shieldverify-card,.chart-card,.admin-assignment-card,.settings-grid > [data-slot='card'],.login-card),
 .route-group-shell [data-slot='card']:has(> [data-slot='card-content'] > :is(.riskpulse-panel,.recurrence-review)) { position:relative; }
-.route-group-shell :is(.metric-card,.officer-queue-card,.shieldverify-card,.chart-card,.admin-assignment-card,.sdg-impact-card,.settings-grid > [data-slot='card'],.login-card)::before,
+.route-group-shell :is(.metric-card,.officer-queue-card,.shieldverify-card,.chart-card,.admin-assignment-card,.settings-grid > [data-slot='card'],.login-card)::before,
 .route-group-shell [data-slot='card']:has(> [data-slot='card-content'] > :is(.riskpulse-panel,.recurrence-review))::before {
   content:''; position:absolute; top:0; left:12px; right:12px; height:2px; pointer-events:none; z-index:1;
   border-radius:99px; background:linear-gradient(90deg,transparent,var(--ss5-card-accent,var(--ss5-cyan)),#f4fcff,var(--ss5-card-accent,var(--ss5-cyan)),transparent);
@@ -1456,7 +1465,7 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
 .route-group-shell .metric-card { --ss5-card-accent:var(--metric-accent,var(--ss5-cyan)); }
 .route-group-shell .metric-card:nth-child(2n)::before { animation-delay:-1.6s; }
 .route-group-shell .metric-card:nth-child(3n)::before { animation-delay:-3.2s; }
-.route-group-shell .shieldverify-card,.route-group-shell .sdg-impact-card { --ss5-card-accent:var(--ss5-green); }
+.route-group-shell .shieldverify-card { --ss5-card-accent:var(--ss5-green); }
 .route-group-shell .chart-card,.route-group-shell .admin-assignment-card { --ss5-card-accent:var(--ss5-blue); }
 .route-group-shell .settings-grid > [data-slot='card'] { --ss5-card-accent:var(--ss5-indigo); }
 .route-group-shell [data-slot='card']:has(> [data-slot='card-content'] > .riskpulse-panel) { --ss5-card-accent:var(--ss5-amber); }
@@ -1556,7 +1565,6 @@ html[lang='bn'] :is(h1,h2,h3,h4,.page-header-title,.landing-copy h1) { letter-sp
 .route-group-shell .management-page :is(.recharts-box,.donut-box) { animation:ss5-chart .7s var(--ss5-ease) both; }
 .route-group-shell .management-page .department-row:not(.department-head) { animation:ss5-enter .45s var(--ss5-ease) calc(var(--ss5-i,0)*70ms) backwards; }
 .route-group-shell .management-page :is(.recharts-bar-rectangle,.recharts-pie-sector) { transition:filter .23s ease; }
-.route-group-shell .sdg-pillar-item > svg { animation:ss5-icon .65s var(--ss5-ease) backwards; }
 
 /* Login/signup, settings and navigation. No new links or inputs. */
 .route-group-shell .login-page { position:relative; isolation:isolate; }

@@ -6,7 +6,6 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
-  CircleHelp,
   Clock3,
   Copy,
   FileAudio2,
@@ -27,6 +26,8 @@ import {
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/shared/StatusBadge'
+import { SiteFooter } from '@/components/shared/SiteFooter'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -44,26 +45,26 @@ import './App.css'
 
 type Page = 'report' | 'track'
 
-const reportTypes: { id: ReportType; label: string; english: string; detail: string }[] = [
-  { id: 'incident', label: 'দুর্ঘটনা', english: 'Incident', detail: 'কেউ আহত হয়েছেন বা ক্ষতি হয়েছে' },
-  { id: 'near-miss', label: 'অল্পের জন্য', english: 'Near miss', detail: 'দুর্ঘটনা হতে পারত, কিন্তু হয়নি' },
-  { id: 'hazard', label: 'ঝুঁকি', english: 'Hazard', detail: 'কাজের জায়গায় বিপদের সম্ভাবনা' },
-]
-
 function App() {
+  const { t } = useI18n()
+  const reportTypes: { id: ReportType; label: string; detail: string }[] = [
+    { id: 'incident', label: t('Incident'), detail: t('Someone was injured or property was damaged') },
+    { id: 'near-miss', label: t('Near miss'), detail: t('An accident almost happened, but did not') },
+    { id: 'hazard', label: t('Hazard'), detail: t('A possible danger in the workplace') },
+  ]
   const { locale } = useI18n()
   const location = useLocation()
   const navigate = useNavigate()
-  const { logout } = useAuth()
+  const { userName, userIdentifier, logout } = useAuth()
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const page: Page = location.pathname === '/worker/track' ? 'track' : 'report'
   const [reportType, setReportType] = useState<ReportType>('hazard')
   const [description, setDescription] = useState('')
   const [protectedReport, setProtectedReport] = useState(false)
-  const [locationFactory, setLocationFactory] = useState('ঢাকা ইউনিট A — গার্মেন্টস ফ্যাক্টরি')
+  const [locationFactory, setLocationFactory] = useState('Dhaka Unit A — Garments Factory')
   const [locationBuilding, setLocationBuilding] = useState('Building A')
-  const [locationFloor, setLocationFloor] = useState('৩য় তলা')
-  const [locationDepartment, setLocationDepartment] = useState('সেলাই বিভাগ')
+  const [locationFloor, setLocationFloor] = useState('3rd floor')
+  const [locationDepartment, setLocationDepartment] = useState('Sewing department')
   const [transcriptReview, setTranscriptReview] = useState('')
   const [reopeningRequested, setReopeningRequested] = useState(false)
   const [reopeningReason, setReopeningReason] = useState('')
@@ -283,14 +284,14 @@ function App() {
   }
 
   const reportTypeLabel = (type: ReportType) =>
-    reportTypes.find((option) => option.id === type)?.label ?? 'রিপোর্ট'
+    reportTypes.find((option) => option.id === type)?.label ?? t('Report')
 
   function simulateTranscript(result: 'ready' | 'failed') {
     setTranscriptionState('processing')
     window.setTimeout(() => {
       setTranscriptionState(result)
       if (result === 'ready') {
-        setTranscriptReview('সেলাই মেশিনের গার্ডটি ঢিলা এবং কাপড় চলন্ত অংশে আটকে যাচ্ছে।')
+        setTranscriptReview(t('I saw a hazard in the workplace that needs attention.'))
       } else {
         setTranscriptReview('')
       }
@@ -301,36 +302,34 @@ function App() {
     <Localized>
     <div className="app-shell">
       <a className="skip-link" href="#worker-main-content">Skip to main content</a>
-      <header className="topbar">
-        <button className="brand" type="button" onClick={startNewReport} aria-label="ShromikShield home">
-          <span className="brand-mark"><ShieldCheck size={21} strokeWidth={2.2} /></span>
-          <span className="brand-name">Shromik<span>Shield</span></span>
+      <header className="route-group-header">
+        <button className="route-group-brand" type="button" onClick={startNewReport} aria-label="ShromikShield home">
+          <span className="brand-mark" aria-hidden="true"><ShieldCheck size={18} /></span>
+          <span>Shromik<strong>Shield</strong></span>
         </button>
-        <div className="topbar-right">
-          <nav className="topbar-nav-links" aria-label="Worker navigation">
-            <button
-              type="button"
-              className={`worker-portal-link ${page === 'report' ? 'active' : ''}`}
-              onClick={startNewReport}
-            >
-              নতুন রিপোর্ট
-            </button>
-            <button
-              type="button"
-              className={`worker-portal-link ${page === 'track' ? 'active' : ''}`}
-              onClick={openTracking}
-            >
-              রিপোর্টের খোঁজ
-            </button>
-          </nav>
+        <nav className="route-group-nav" aria-label="Worker navigation">
           <button
             type="button"
-            className="worker-portal-link worker-logout-btn"
-            onClick={logout}
+            className={page === 'report' ? 'active' : undefined}
+            onClick={startNewReport}
           >
-            <LogOut size={13} aria-hidden="true" /> লগআউট
+            New report
           </button>
+          <button
+            type="button"
+            className={page === 'track' ? 'active' : undefined}
+            onClick={openTracking}
+          >
+            Find report
+          </button>
+        </nav>
+        <div className="workspace-role-controls">
           <LanguageToggle compact />
+          <StatusBadge label="Worker" variant="secondary" />
+          <Button variant="ghost" size="sm" onClick={logout} title="Logout">
+            <LogOut size={15} aria-hidden="true" />
+            <span className="signout-label">Logout</span>
+          </Button>
         </div>
       </header>
 
@@ -338,7 +337,7 @@ function App() {
         {sidebarOpen ? (
           <aside className="sidebar" aria-label="Worker sidebar navigation">
             <div className="sidebar-top-bar">
-              <span className="sidebar-label">মেনু</span>
+              <span className="sidebar-label">Workspace</span>
               <button
                 type="button"
                 className="sidebar-toggle-btn"
@@ -351,13 +350,14 @@ function App() {
               </button>
             </div>
             <div className="worker-profile">
-              <div className="profile-avatar">শ</div>
-              <div>
-                <strong>শ্রমিক পোর্টাল</strong>
-                <span>আপনার কণ্ঠ, আপনার অধিকার</span>
+              <div className="profile-avatar" aria-hidden="true">W</div>
+              <div className="worker-profile-details">
+                <strong title={userName}>{userName}</strong>
+                <span className="worker-id">{userIdentifier}</span>
+                <span className="worker-role">Worker</span>
               </div>
             </div>
-            <div className="sidebar-label">নিরাপত্তা সহায়তা</div>
+            <div className="sidebar-label">Navigation</div>
             <nav className="side-nav" aria-label="প্রধান নেভিগেশন">
               <button
                 className={`nav-item ${page === 'report' ? 'active' : ''}`}
@@ -365,7 +365,7 @@ function App() {
                 onClick={startNewReport}
               >
                 <span className="nav-icon"><AudioLines size={17} /></span>
-                <span>নতুন রিপোর্ট<small>ঝুঁকির কথা জানান</small></span>
+                <span>New report</span>
                 {page === 'report' && <span className="nav-indicator" />}
               </button>
               <button
@@ -374,7 +374,7 @@ function App() {
                 onClick={openTracking}
               >
                 <span className="nav-icon"><Clock3 size={17} /></span>
-                <span>রিপোর্টের খোঁজ<small>রেফারেন্স দিয়ে দেখুন</small></span>
+                <span>Find report</span>
                 {page === 'track' && <span className="nav-indicator" />}
               </button>
               <button
@@ -383,14 +383,9 @@ function App() {
                 onClick={() => navigate('/settings')}
               >
                 <span className="nav-icon"><Settings size={17} /></span>
-                <span>সেটিংস (Settings)<small>পছন্দ ও গোপনীয়তা</small></span>
+                <span>Settings</span>
               </button>
             </nav>
-            <div className="sidebar-foot">
-              <div className="sidebar-help-icon"><CircleHelp size={17} /></div>
-              <p>সাহায্য দরকার?</p>
-              <span>তাৎক্ষণিক বিপদে আগে নিরাপদ জায়গায় যান এবং দায়িত্বপ্রাপ্ত ব্যক্তিকে জানান।</span>
-            </div>
           </aside>
         ) : (
           <div className="worker-collapsed-rail">
@@ -454,7 +449,6 @@ function App() {
                             {reportType === option.id && <Check size={12} />}
                           </span>
                           <strong>{option.label}</strong>
-                          <span className="type-en">{option.english}</span>
                           <small>{option.detail}</small>
                         </button>
                       ))}
@@ -648,37 +642,37 @@ function App() {
                     <div className="location-picker">
                       <div className="location-picker-heading">
                         <MapPin size={18} />
-                        <div><strong>কারখানা ও কাজের স্থান</strong><span>তালিকা থেকে নির্বাচন করুন</span></div>
+                        <div><strong>Factory and work location</strong><span>Select from the list</span></div>
                       </div>
                       <div className="location-grid">
                         <label>
-                          কারখানা
+                          Factory
                           <select value={locationFactory} onChange={(event) => setLocationFactory(event.target.value)}>
-                            <option>ঢাকা ইউনিট A — গার্মেন্টস ফ্যাক্টরি</option>
-                            <option>ঢাকা ইউনিট B — ডাইং ও ফিনিশিং</option>
+                            <option>Dhaka Unit A — Garments Factory</option>
+                            <option>Dhaka Unit B — Dyeing & Finishing</option>
                           </select>
                         </label>
                         <label>
-                          বিল্ডিং
+                          Building
                           <select value={locationBuilding} onChange={(event) => setLocationBuilding(event.target.value)}>
                             <option>Building A</option>
                             <option>Building B</option>
                           </select>
                         </label>
                         <label>
-                          তলা
+                          Floor
                           <select value={locationFloor} onChange={(event) => setLocationFloor(event.target.value)}>
-                            <option>৩য় তলা</option>
-                            <option>৪র্থ তলা</option>
+                            <option>3rd floor</option>
+                            <option>4th floor</option>
                             <option>Ground floor</option>
                           </select>
                         </label>
                         <label>
-                          বিভাগ
+                          Department
                           <select value={locationDepartment} onChange={(event) => setLocationDepartment(event.target.value)}>
-                            <option>সেলাই বিভাগ</option>
-                            <option>ফিনিশিং বিভাগ</option>
-                            <option>স্টোর বিভাগ</option>
+                            <option>Sewing department</option>
+                            <option>Finishing department</option>
+                            <option>Storage department</option>
                           </select>
                         </label>
                       </div>
@@ -860,6 +854,7 @@ function App() {
         <AlertTriangle size={17} />
         <span>তাৎক্ষণিক বিপদে নিরাপদ জায়গায় যান—AI-এর জন্য অপেক্ষা করবেন না।</span>
       </footer>
+      <SiteFooter />
     </div>
     </Localized>
   )

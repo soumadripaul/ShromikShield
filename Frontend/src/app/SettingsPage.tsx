@@ -34,10 +34,10 @@ interface RoleSettingsState {
 
 const SETTINGS_STORAGE_PREFIX = 'shromikshield-settings-'
 
-function getDefaultSettings(role: UserRole, userName: string, userEmail: string): RoleSettingsState {
+function getDefaultSettings(role: UserRole, userName: string, userIdentifier: string): RoleSettingsState {
   return {
     displayName: userName || DEFAULT_USER_INFO[role].name,
-    email: userEmail || DEFAULT_USER_INFO[role].email,
+    email: userIdentifier || DEFAULT_USER_INFO[role].email || DEFAULT_USER_INFO[role].workerId,
     facility: 'ঢাকা ইউনিট A — গার্মেন্টস ফ্যাক্টরি',
     language: role === 'worker' ? 'bn' : 'en',
     notifyUrgent: true,
@@ -55,8 +55,8 @@ function getDefaultSettings(role: UserRole, userName: string, userEmail: string)
   }
 }
 
-function loadRoleSettings(role: UserRole, userName: string, userEmail: string): RoleSettingsState {
-  const defaults = getDefaultSettings(role, userName, userEmail)
+function loadRoleSettings(role: UserRole, userName: string, userIdentifier: string): RoleSettingsState {
+  const defaults = getDefaultSettings(role, userName, userIdentifier)
   if (typeof window === 'undefined') return defaults
   try {
     const raw = window.localStorage.getItem(`${SETTINGS_STORAGE_PREFIX}${role}`)
@@ -68,10 +68,10 @@ function loadRoleSettings(role: UserRole, userName: string, userEmail: string): 
 }
 
 export function SettingsPage() {
-  const { role, userName, userEmail, syncAuthFromStorage, logout } = useAuth()
+  const { role, userName, userIdentifier, syncAuthFromStorage, logout } = useAuth()
   const { language, setLanguage } = useI18n()
   const [settings, setSettings] = useState<RoleSettingsState>(() =>
-    loadRoleSettings(role, userName, userEmail),
+    loadRoleSettings(role, userName, userIdentifier),
   )
   const [savedNotice, setSavedNotice] = useState('')
 
@@ -83,7 +83,10 @@ export function SettingsPage() {
       window.localStorage.setItem(AUTH_STORAGE_KEYS.name, settings.displayName.trim())
     }
     if (settings.email.trim()) {
-      window.localStorage.setItem(AUTH_STORAGE_KEYS.email, settings.email.trim())
+      window.localStorage.setItem(
+        role === 'worker' ? AUTH_STORAGE_KEYS.workerId : AUTH_STORAGE_KEYS.email,
+        settings.email.trim(),
+      )
     }
     syncAuthFromStorage()
     setLanguage(language)
@@ -92,7 +95,7 @@ export function SettingsPage() {
 
   function handleReset() {
     window.localStorage.removeItem(`${SETTINGS_STORAGE_PREFIX}${role}`)
-    const defaults = getDefaultSettings(role, userName, userEmail)
+    const defaults = getDefaultSettings(role, userName, userIdentifier)
     setSettings(defaults)
     setLanguage(defaults.language)
     setSavedNotice('Settings restored to role defaults.')
@@ -133,10 +136,11 @@ export function SettingsPage() {
                 />
               </div>
               <div className="assignment-field">
-                <Label htmlFor="settings-email">Workspace email</Label>
+                <Label htmlFor="settings-email">{role === 'worker' ? 'Worker ID' : 'Workspace email'}</Label>
                 <Input
                   id="settings-email"
-                  type="email"
+                  type={role === 'worker' ? 'text' : 'email'}
+                  autoCapitalize={role === 'worker' ? 'characters' : undefined}
                   value={settings.email}
                   onChange={(e) => setSettings((prev) => ({ ...prev, email: e.target.value }))}
                 />

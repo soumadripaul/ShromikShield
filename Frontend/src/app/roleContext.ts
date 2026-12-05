@@ -7,24 +7,32 @@ export const AUTH_STORAGE_KEYS = {
   role: 'shromikshield-demo-role',
   name: 'shromikshield-user-name',
   email: 'shromikshield-user-email',
+  workerId: 'shromikshield-worker-id',
+  officerId: 'shromikshield-officer-id',
   department: 'shromikshield-user-department',
   sessionToken: 'shromikshield-auth-session',
 } as const
 
-export const DEFAULT_USER_INFO: Record<UserRole, { name: string; email: string; label: string }> = {
+export const DEFAULT_USER_INFO: Record<
+  UserRole,
+  { name: string; email: string; workerId: string; label: string }
+> = {
   worker: {
     name: 'Worker (Dhaka Unit A)',
-    email: 'worker@shromikshield.org',
+    email: '',
+    workerId: 'WRK-1001',
     label: 'Worker',
   },
   officer: {
     name: 'Safety Officer',
     email: 'officer@shromikshield.org',
+    workerId: '',
     label: 'Safety Officer',
   },
   admin: {
     name: 'Facility Admin',
     email: 'admin@shromikshield.org',
+    workerId: '',
     label: 'Admin',
   },
 }
@@ -50,17 +58,52 @@ export function getStoredUserEmail(role: UserRole): string {
   return window.localStorage.getItem(AUTH_STORAGE_KEYS.email) || DEFAULT_USER_INFO[role].email
 }
 
+export function getStoredWorkerId(): string {
+  if (typeof window === 'undefined') return DEFAULT_USER_INFO.worker.workerId
+  const storedWorkerId = window.localStorage.getItem(AUTH_STORAGE_KEYS.workerId)
+  if (storedWorkerId) return storedWorkerId
+
+  const previousWorkerId = window.localStorage.getItem(AUTH_STORAGE_KEYS.email)
+  return previousWorkerId?.startsWith('WRK-')
+    ? previousWorkerId
+    : DEFAULT_USER_INFO.worker.workerId
+}
+
+export function getStoredUserIdentifier(role: UserRole): string {
+  return role === 'worker' ? getStoredWorkerId() : getStoredUserEmail(role)
+}
+
 export function persistAuthSession(params: {
   role: UserRole
   name?: string
   email?: string
+  workerId?: string
+  officerId?: string
   department?: string
 }) {
   if (typeof window === 'undefined') return
-  const { role, name, email, department } = params
+  const { role, name, email, workerId, officerId, department } = params
   window.localStorage.setItem(AUTH_STORAGE_KEYS.role, role)
   window.localStorage.setItem(AUTH_STORAGE_KEYS.name, name?.trim() || DEFAULT_USER_INFO[role].name)
-  window.localStorage.setItem(AUTH_STORAGE_KEYS.email, email?.trim() || DEFAULT_USER_INFO[role].email)
+  if (role === 'worker') {
+    window.localStorage.setItem(
+      AUTH_STORAGE_KEYS.workerId,
+      workerId?.trim() || DEFAULT_USER_INFO.worker.workerId,
+    )
+    window.localStorage.removeItem(AUTH_STORAGE_KEYS.email)
+    window.localStorage.removeItem(AUTH_STORAGE_KEYS.officerId)
+  } else {
+    window.localStorage.setItem(
+      AUTH_STORAGE_KEYS.email,
+      email?.trim() || DEFAULT_USER_INFO[role].email,
+    )
+    window.localStorage.removeItem(AUTH_STORAGE_KEYS.workerId)
+    if (role === 'officer' && officerId?.trim()) {
+      window.localStorage.setItem(AUTH_STORAGE_KEYS.officerId, officerId.trim())
+    } else {
+      window.localStorage.removeItem(AUTH_STORAGE_KEYS.officerId)
+    }
+  }
   if (department?.trim()) {
     window.localStorage.setItem(AUTH_STORAGE_KEYS.department, department.trim())
   }
@@ -84,7 +127,7 @@ export function usePreviewRole() {
 export interface AuthContextValue {
   role: UserRole
   userName: string
-  userEmail: string
+  userIdentifier: string
   setAuthRole: (role: UserRole) => void
   syncAuthFromStorage: () => void
   logout: () => void
@@ -93,7 +136,7 @@ export interface AuthContextValue {
 export const AuthContext = createContext<AuthContextValue>({
   role: 'worker',
   userName: DEFAULT_USER_INFO.worker.name,
-  userEmail: DEFAULT_USER_INFO.worker.email,
+  userIdentifier: DEFAULT_USER_INFO.worker.workerId,
   setAuthRole: () => {},
   syncAuthFromStorage: () => {},
   logout: () => {},

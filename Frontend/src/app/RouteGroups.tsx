@@ -14,6 +14,7 @@ import {
   UserCheck,
 } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
+import { SiteFooter } from '@/components/shared/SiteFooter'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { CaseDetailPage } from './CaseDetailPage'
@@ -30,8 +31,8 @@ import {
   clearCredentialCache,
   DEFAULT_USER_INFO,
   getStoredRole,
-  getStoredUserEmail,
   getStoredUserName,
+  getStoredUserIdentifier,
   persistAuthSession,
   PreviewRoleContext,
   useAuth,
@@ -60,8 +61,8 @@ const adminLinks: NavLinkItem[] = [
 ]
 
 const workerLinks: NavLinkItem[] = [
-  { to: '/worker/report', label: 'SafeVoice report', icon: <Compass size={15} /> },
-  { to: '/worker/track', label: 'Track report', icon: <ClipboardList size={15} /> },
+  { to: '/worker/report', label: 'New report', icon: <Compass size={15} /> },
+  { to: '/worker/track', label: 'Find report', icon: <ClipboardList size={15} /> },
 ]
 
 function getRoleHomeRoute(role: UserRole): string {
@@ -71,7 +72,7 @@ function getRoleHomeRoute(role: UserRole): string {
 }
 
 function getNavbarLinks(role: UserRole): NavLinkItem[] {
-  if (role === 'admin') return adminLinks
+  if (role === 'admin') return [...adminLinks, ...operationsLinks]
   if (role === 'officer') return operationsLinks
   return workerLinks
 }
@@ -87,32 +88,32 @@ function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [role, setRole] = useState<UserRole>(() => getStoredRole())
   const [userName, setUserName] = useState<string>(() => getStoredUserName(getStoredRole()))
-  const [userEmail, setUserEmail] = useState<string>(() => getStoredUserEmail(getStoredRole()))
+  const [userIdentifier, setUserIdentifier] = useState<string>(() => getStoredUserIdentifier(getStoredRole()))
 
   const syncAuthFromStorage = useCallback(() => {
     const nextRole = getStoredRole()
     setRole(nextRole)
     setUserName(getStoredUserName(nextRole))
-    setUserEmail(getStoredUserEmail(nextRole))
+    setUserIdentifier(getStoredUserIdentifier(nextRole))
   }, [])
 
   const setAuthRole = useCallback((nextRole: UserRole) => {
     persistAuthSession({ role: nextRole })
     setRole(nextRole)
     setUserName(DEFAULT_USER_INFO[nextRole].name)
-    setUserEmail(DEFAULT_USER_INFO[nextRole].email)
+    setUserIdentifier(getStoredUserIdentifier(nextRole))
   }, [])
 
   const logout = useCallback(() => {
     clearCredentialCache()
     setRole('worker')
     setUserName(DEFAULT_USER_INFO.worker.name)
-    setUserEmail(DEFAULT_USER_INFO.worker.email)
+    setUserIdentifier(DEFAULT_USER_INFO.worker.workerId)
     navigate('/login')
   }, [navigate])
 
   return (
-    <AuthContext.Provider value={{ role, userName, userEmail, setAuthRole, syncAuthFromStorage, logout }}>
+    <AuthContext.Provider value={{ role, userName, userIdentifier, setAuthRole, syncAuthFromStorage, logout }}>
       <PreviewRoleContext.Provider value={role}>{children}</PreviewRoleContext.Provider>
     </AuthContext.Provider>
   )
@@ -120,7 +121,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
 
 function RouteGroupLayout({ group }: { group: RouteGroup }) {
   const navigate = useNavigate()
-  const { role, userName, userEmail, logout } = useAuth()
+  const { role, userName, userIdentifier, logout } = useAuth()
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
   if (group === 'public') {
@@ -146,6 +147,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
         <main id="route-main-content" className="route-group-content" tabIndex={-1}>
           <Outlet />
         </main>
+        <SiteFooter />
       </div>
       </Localized>
     )
@@ -156,7 +158,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
 
   const roleAllowed =
     group === 'settings'
-    || (group === 'operations' && role === 'officer')
+    || (group === 'operations' && (role === 'officer' || role === 'admin'))
     || (group === 'management' && role === 'admin')
 
   if (!roleAllowed) {
@@ -196,6 +198,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
             </div>
           </section>
         </main>
+        <SiteFooter />
       </div>
       </Localized>
     )
@@ -255,7 +258,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
               </div>
               <div className="left-sidebar-identity">
                 <strong>{userName}</strong>
-                <span>{userEmail}</span>
+                <span>{userIdentifier}</span>
                 <StatusBadge label={DEFAULT_USER_INFO[role].label} variant="secondary" />
               </div>
             </div>
@@ -303,6 +306,7 @@ function RouteGroupLayout({ group }: { group: RouteGroup }) {
           <Outlet />
         </main>
       </div>
+      <SiteFooter />
     </div>
     </Localized>
   )
@@ -318,14 +322,19 @@ function RoutePlaceholder({
   const navigate = useNavigate()
   return (
     <Localized>
-    <section className="route-placeholder" aria-labelledby="route-placeholder-title">
-      <PageHeader eyebrow={group} title={title} titleId="route-placeholder-title" />
-      <StatusBadge label="Not found" variant="secondary" />
-      <p>The page you requested could not be found.</p>
-      <Button variant="outline" onClick={() => navigate('/public')}>
-        Return to home
-      </Button>
-    </section>
+    <div className="route-group-shell">
+      <main className="route-group-content">
+        <section className="route-placeholder" aria-labelledby="route-placeholder-title">
+          <PageHeader eyebrow={group} title={title} titleId="route-placeholder-title" />
+          <StatusBadge label="Not found" variant="secondary" />
+          <p>The page you requested could not be found.</p>
+          <Button variant="outline" onClick={() => navigate('/public')}>
+            Return to home
+          </Button>
+        </section>
+      </main>
+      <SiteFooter />
+    </div>
     </Localized>
   )
 }
@@ -381,6 +390,7 @@ function WorkerRouteGroup() {
             </div>
           </section>
         </main>
+        <SiteFooter />
       </div>
       </Localized>
     )
