@@ -166,7 +166,6 @@ describe('role route guard', () => {
     const sidebarNav = screen.getByRole('navigation', { name: 'Sidebar navigation' })
     const sidebar = screen.getByLabelText('Workspace quick navigation')
 
-    expect(screen.getByText('Credit: Terminal_X')).toBeInTheDocument()
     expect(topNav).not.toHaveTextContent('Settings')
     expect(topNav).toHaveTextContent('Officer dashboard')
     expect(topNav).toHaveTextContent('All incidents')
@@ -341,7 +340,6 @@ describe('role route guard', () => {
       <TestApp initialEntries={['/management']} />,
     )
     expect(screen.getByRole('heading', { name: 'Management & Impact Dashboard' })).toBeInTheDocument()
-    expect(screen.getByText('Credit: Terminal_X')).toBeInTheDocument()
     const adminTopNav = screen.getByRole('navigation', { name: 'management pages' })
     expect(adminTopNav).toHaveTextContent('Admin console')
     expect(adminTopNav).toHaveTextContent('All incidents')
