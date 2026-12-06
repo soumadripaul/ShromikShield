@@ -200,6 +200,21 @@ export function requestDemoReopening(reference: string, reason: string) {
   }))
 }
 
+export function requestDemoReview(reference: string) {
+  updateState((current) => ({
+    ...current,
+    reports: current.reports.map((report) =>
+      report.reference === reference && report.status === 'received'
+        ? { ...report, status: 'under-review' }
+        : report,
+    ),
+    audit: [
+      ...current.audit,
+      auditEvent('Worker requested human review', reference, 'Worker portal demo'),
+    ],
+  }))
+}
+
 export function setDemoHazardLinkDecision(decision: HazardLinkDecision) {
   updateState((current) => ({
     ...current,

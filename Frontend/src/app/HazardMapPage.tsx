@@ -11,6 +11,7 @@ type FloorZone = {
   name: string
   bay: string
   reports: number
+  closed: number
   high: number
   priority: 'High reported priority' | 'Medium reported priority' | 'No reports recorded'
   priorityLevel: 'high' | 'medium' | 'none'
@@ -24,6 +25,7 @@ const zones: FloorZone[] = [
     name: 'Sewing floor',
     bay: 'Bay A1–A4 · Line 1–4',
     reports: 18,
+    closed: 5,
     high: 4,
     priority: 'High reported priority',
     priorityLevel: 'high',
@@ -35,6 +37,7 @@ const zones: FloorZone[] = [
     name: 'Finishing floor',
     bay: 'Bay B1–B2 · Exit 3',
     reports: 12,
+    closed: 4,
     high: 2,
     priority: 'Medium reported priority',
     priorityLevel: 'medium',
@@ -46,6 +49,7 @@ const zones: FloorZone[] = [
     name: 'Dyeing section',
     bay: 'Bay C1 · Wet process',
     reports: 8,
+    closed: 2,
     high: 3,
     priority: 'High reported priority',
     priorityLevel: 'high',
@@ -57,6 +61,7 @@ const zones: FloorZone[] = [
     name: 'Chemical storage',
     bay: 'Bay C2 · Containment',
     reports: 5,
+    closed: 1,
     high: 2,
     priority: 'Medium reported priority',
     priorityLevel: 'medium',
@@ -68,6 +73,7 @@ const zones: FloorZone[] = [
     name: 'Office / entry',
     bay: 'Bay D1 · Admin gate',
     reports: 0,
+    closed: 0,
     high: 0,
     priority: 'No reports recorded',
     priorityLevel: 'none',
@@ -80,6 +86,8 @@ export function HazardMapPage() {
   const [floor, setFloor] = useState('All departments')
   const [priorityFilter, setPriorityFilter] = useState<'all' | 'high' | 'medium' | 'none'>('all')
   const [selectedZoneId, setSelectedZoneId] = useState('sewing')
+  const [heatmapVisible, setHeatmapVisible] = useState(true)
+  const [includeClosed, setIncludeClosed] = useState(false)
 
   const visibleZones = useMemo(
     () =>
@@ -130,6 +138,10 @@ export function HazardMapPage() {
           <Layers size={15} aria-hidden="true" />
           <span>{visibleZones.length} of {zones.length} floor zones shown</span>
         </div>
+        <div className="map-view-toggles" aria-label="Map display options">
+          <label><input type="checkbox" checked={heatmapVisible} onChange={(event) => setHeatmapVisible(event.target.checked)} /> Heatmap overlay</label>
+          <label><input type="checkbox" checked={includeClosed} onChange={(event) => setIncludeClosed(event.target.checked)} /> Include verified closed</label>
+        </div>
       </div>
 
       <div className="hazard-map-grid">
@@ -143,7 +155,7 @@ export function HazardMapPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="factory-floor-blueprint" aria-label="Factory floor plan hazard hotspot map">
+            <div className={`factory-floor-blueprint ${heatmapVisible ? '' : 'heatmap-hidden'}`} aria-label="Factory floor plan hazard hotspot map">
               <div className="floor-corridor-label" aria-hidden="true">MAIN SAFETY CORRIDOR · EXIT 1–3</div>
               <div className="floor-zones-grid">
                 {zones.map((zone) => {
@@ -170,7 +182,7 @@ export function HazardMapPage() {
                         <strong>{zone.name}</strong>
                       </div>
                       <div className="zone-bay-foot">
-                        <span>{zone.reports} reports</span>
+                        <span>{zone.reports + (includeClosed ? zone.closed : 0)} reports</span>
                         {zone.high > 0 && <small>{zone.high} high-priority</small>}
                       </div>
                     </button>
@@ -209,6 +221,7 @@ export function HazardMapPage() {
                   <div><dt>Department</dt><dd>{selectedZone.name}</dd></div>
                   <div><dt>Floor bay</dt><dd>{selectedZone.bay}</dd></div>
                   <div><dt>Reported observations</dt><dd>{selectedZone.reports}</dd></div>
+                  <div><dt>Verified closed {includeClosed ? '(included)' : '(excluded)'}</dt><dd>{selectedZone.closed}</dd></div>
                   <div><dt>High-priority cases</dt><dd>{selectedZone.high}</dd></div>
                   <div><dt>Priority indicator</dt><dd>{selectedZone.priority}</dd></div>
                 </dl>

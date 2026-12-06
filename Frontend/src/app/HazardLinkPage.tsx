@@ -93,6 +93,12 @@ export function HazardLinkPage() {
         </CardHeader>
         <CardContent>
           <div className="hl-graph-wrapper">
+            {decision === 'pending' && (
+              <div className="hazardlink-radar" role="status" aria-label="Matching evidence scan active">
+                <span className="radar-sweep" aria-hidden="true" />
+                <small>Reviewing matching signals</small>
+              </div>
+            )}
             <svg viewBox="0 0 680 330" className="hl-graph-svg" role="img" aria-label="Investigation graph connecting three separate reports to one potential machinery guard hazard">
               <defs>
                 <radialGradient id="hazardGlow" cx="50%" cy="50%" r="50%">

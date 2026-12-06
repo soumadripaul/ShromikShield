@@ -4,7 +4,6 @@ import {
   BarChart3,
   CheckCircle2,
   Gauge,
-  Globe2,
   HardHat,
   Link2,
   MapPinned,
@@ -24,29 +23,36 @@ import { persistAuthSession, useAuth, type UserRole } from './roleContext'
 import { Localized } from '@/i18n/I18nContext'
 import './RouteGroups.css'
 
+const DEMO_ADMIN_VERIFICATION_CODE = '246810'
+
 const ROLE_CREDENTIALS: Record<
   UserRole,
-  { label: string; email: string; password: string; description: string; route: string }
+  {
+    label: string
+    email?: string
+    workerId?: string
+    officerId?: string
+    password: string
+    route: string
+  }
 > = {
   worker: {
     label: 'Worker',
-    email: 'worker@shromikshield.org',
+    workerId: 'WRK-1001',
     password: 'worker123',
-    description: 'Submit Bangla voice/text hazard reports and track resolution status.',
     route: '/worker/report',
   },
   officer: {
     label: 'Safety Officer',
     email: 'officer@shromikshield.org',
+    officerId: 'OFF-1001',
     password: 'officer123',
-    description: 'Investigate reports, review HazardLink & verify case closures.',
     route: '/operations',
   },
   admin: {
     label: 'Admin',
     email: 'admin@shromikshield.org',
     password: 'admin123',
-    description: 'Full facility authority: oversee analytics, assign officers & manage all cases.',
     route: '/management',
   },
 }
@@ -59,7 +65,6 @@ export function LandingPage() {
     <section className="landing-page" aria-labelledby="landing-title">
       <div className="landing-hero">
         <div className="landing-copy">
-          <StatusBadge label="Bangladesh RMG Workplace Safety Platform" variant="secondary" />
           <h1 id="landing-title">Every voice. Every hazard. Every life.</h1>
           <p>
             ShromikShield turns frontline worker reports into traceable, connected, and
@@ -148,21 +153,6 @@ export function LandingPage() {
         </Card>
       </div>
 
-      <Card className="landing-sdg-note">
-        <CardHeader>
-          <CardTitle><Globe2 aria-hidden="true" /> Social-impact alignment</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p>
-            ShromikShield aligns with <strong>UN SDG 8, Target 8.8</strong>:
-            protecting labour rights and promoting safe and secure working environments for all workers.
-          </p>
-          <p className="landing-sdg-disclaimer">
-            Alignment context only. No SDG score, causal claim or impact indicator is presented.
-          </p>
-        </CardContent>
-      </Card>
-
       <div className="landing-impact">
         <div>
           <strong>Problem</strong>
@@ -185,12 +175,15 @@ export function LandingPage() {
 export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | 'signup' }) {
   const navigate = useNavigate()
   const { syncAuthFromStorage } = useAuth()
-  const [mode, setMode] = useState<'login' | 'signup'>(initialMode)
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>(initialMode)
   const [selectedRole, setSelectedRole] = useState<UserRole>('worker')
   const [fullName, setFullName] = useState('')
   const [department, setDepartment] = useState('Dhaka Unit A — Operations')
   const [email, setEmail] = useState('')
+  const [workerId, setWorkerId] = useState('')
+  const [officerId, setOfficerId] = useState('')
   const [password, setPassword] = useState('')
+  const [verificationCode, setVerificationCode] = useState('')
   const [message, setMessage] = useState('')
   const [isError, setIsError] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -198,8 +191,11 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
   function applyRoleCredentials(role: UserRole) {
     const creds = ROLE_CREDENTIALS[role]
     setSelectedRole(role)
-    setEmail(creds.email)
+    setEmail(creds.email || '')
+    setWorkerId(creds.workerId || '')
+    setOfficerId(creds.officerId || '')
     setPassword(creds.password)
+    setVerificationCode('')
     setMessage('')
     setIsError(false)
   }
@@ -208,10 +204,33 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
     event.preventDefault()
     setIsError(false)
 
-    if (mode === 'signup') {
-      if (!fullName.trim() || !email.trim() || password.trim().length < 4) {
+    if (mode === 'forgot') {
+      const hasRequiredIdentity =
+        selectedRole === 'worker'
+          ? Boolean(workerId.trim())
+          : selectedRole === 'officer'
+            ? Boolean(email.trim() && officerId.trim())
+            : Boolean(email.trim())
+      if (!hasRequiredIdentity) {
         setIsError(true)
-        setMessage('Please enter your full name, email address, and a password (at least 4 characters).')
+        setMessage('Enter the account details required for your selected role.')
+        return
+      }
+      setMessage('Password recovery is not connected in this demo. Contact your workspace administrator.')
+      return
+    }
+
+    if (mode === 'signup') {
+      const hasRequiredIdentity =
+        selectedRole === 'worker'
+          ? Boolean(workerId.trim())
+          : selectedRole === 'officer'
+            ? Boolean(email.trim() && officerId.trim())
+            : Boolean(email.trim())
+      if (!fullName.trim() || !hasRequiredIdentity || password.trim().length < 4 ||
+        (selectedRole === 'admin' && verificationCode.trim() !== DEMO_ADMIN_VERIFICATION_CODE)) {
+        setIsError(true)
+        setMessage('Enter your full name, required account details, a password (at least 4 characters), and a valid admin verification code if required.')
         return
       }
       setSubmitting(true)
@@ -220,7 +239,9 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
         persistAuthSession({
           role: selectedRole,
           name: fullName.trim(),
-          email: email.trim().toLowerCase(),
+          email: selectedRole === 'worker' ? undefined : email.trim().toLowerCase(),
+          workerId: selectedRole === 'worker' ? workerId.trim().toUpperCase() : undefined,
+          officerId: selectedRole === 'officer' ? officerId.trim().toUpperCase() : undefined,
           department: department.trim(),
         })
         syncAuthFromStorage()
@@ -230,9 +251,16 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
       return
     }
 
-    if (!email.trim() || !password.trim()) {
+    const hasRequiredIdentity =
+      selectedRole === 'worker'
+        ? Boolean(workerId.trim())
+        : selectedRole === 'officer'
+          ? Boolean(email.trim() && officerId.trim())
+          : Boolean(email.trim())
+    if (!hasRequiredIdentity || !password.trim() ||
+      (selectedRole === 'admin' && !verificationCode.trim())) {
       setIsError(true)
-      setMessage('Enter your email address and password to sign in.')
+      setMessage('Enter all required account details, password, and verification code if requested.')
       return
     }
 
@@ -240,33 +268,33 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
     setMessage('Signing in…')
 
     window.setTimeout(() => {
+      const creds = ROLE_CREDENTIALS[selectedRole]
       const normalizedEmail = email.trim().toLowerCase()
-      const matchedEntry = (Object.entries(ROLE_CREDENTIALS) as [UserRole, typeof ROLE_CREDENTIALS['worker']][]).find(
-        ([, cred]) => cred.email === normalizedEmail && cred.password === password,
-      )
+      const isValidCredentials =
+        password === creds.password &&
+        (selectedRole === 'worker'
+          ? workerId.trim().toUpperCase() === creds.workerId
+          : selectedRole === 'officer'
+            ? normalizedEmail === creds.email && officerId.trim().toUpperCase() === creds.officerId
+            : normalizedEmail === creds.email &&
+              verificationCode.trim() === DEMO_ADMIN_VERIFICATION_CODE)
 
-      let resolvedRole: UserRole | null = matchedEntry ? matchedEntry[0] : null
-
-      if (!resolvedRole && password === 'demo123') {
-        if (normalizedEmail.startsWith('admin') || normalizedEmail.startsWith('management')) resolvedRole = 'admin'
-        else if (normalizedEmail.startsWith('officer') || normalizedEmail.startsWith('verifier')) resolvedRole = 'officer'
-        else resolvedRole = 'worker'
-      }
-
-      if (!resolvedRole) {
+      if (!isValidCredentials) {
         setIsError(true)
-        setMessage('Invalid email or password. Use one of the workspace credentials listed below.')
+        setMessage('The account details, password, or verification code are incorrect.')
         setSubmitting(false)
         return
       }
 
       persistAuthSession({
-        role: resolvedRole,
-        email: normalizedEmail,
+        role: selectedRole,
+        email: selectedRole === 'worker' ? undefined : normalizedEmail,
+        workerId: selectedRole === 'worker' ? workerId.trim().toUpperCase() : undefined,
+        officerId: selectedRole === 'officer' ? officerId.trim().toUpperCase() : undefined,
       })
       syncAuthFromStorage()
       setSubmitting(false)
-      navigate(ROLE_CREDENTIALS[resolvedRole].route)
+      navigate(creds.route)
     }, 300)
   }
 
@@ -298,13 +326,8 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
             </div>
             <PageHeader
               eyebrow="ShromikShield Workspace"
-              title={mode === 'login' ? 'Sign in' : 'Create account'}
+              title={mode === 'login' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Forgot password'}
               titleId="login-title"
-              description={
-                mode === 'login'
-                  ? 'Access the SafeVoice reporting portal, Safety Officer operations, or Admin console.'
-                  : 'Register a workspace account for your assigned role at Dhaka Unit A.'
-              }
             />
           </CardHeader>
           <CardContent>
@@ -318,7 +341,6 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
                 >
                   <HardHat size={18} aria-hidden="true" />
                   <strong>Worker</strong>
-                  <span>SafeVoice reporting</span>
                 </button>
                 <button
                   type="button"
@@ -327,7 +349,6 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
                 >
                   <Shield size={18} aria-hidden="true" />
                   <strong>Safety Officer</strong>
-                  <span>Cases & ShieldVerify</span>
                 </button>
                 <button
                   type="button"
@@ -336,7 +357,6 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
                 >
                   <UserCog size={18} aria-hidden="true" />
                   <strong>Admin</strong>
-                  <span>Full authority & tasks</span>
                 </button>
               </div>
             </div>
@@ -365,31 +385,97 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | '
                   </div>
                 </div>
               )}
-              <div>
-                <label htmlFor="auth-email">Email address</label>
-                <Input
-                  id="auth-email"
-                  type="email"
-                  placeholder="name@shromikshield.org"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </div>
-              <div>
-                <label htmlFor="auth-password">Password</label>
-                <Input
-                  id="auth-password"
-                  type="password"
-                  placeholder="Enter password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-              </div>
+              {selectedRole === 'worker' ? (
+                <div>
+                  <label htmlFor="auth-worker-id">Worker ID</label>
+                  <Input
+                    id="auth-worker-id"
+                    type="text"
+                    autoCapitalize="characters"
+                    placeholder="e.g. WRK-1001"
+                    value={workerId}
+                    onChange={(event) => setWorkerId(event.target.value)}
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label htmlFor="auth-email">Email address</label>
+                  <Input
+                    id="auth-email"
+                    type="email"
+                    placeholder={selectedRole === 'admin' ? 'admin@shromikshield.org' : 'name@shromikshield.org'}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </div>
+              )}
+              {selectedRole === 'officer' && (
+                <div>
+                  <label htmlFor="auth-officer-id">Officer ID</label>
+                  <Input
+                    id="auth-officer-id"
+                    type="text"
+                    autoCapitalize="characters"
+                    placeholder="e.g. OFF-1001"
+                    value={officerId}
+                    onChange={(event) => setOfficerId(event.target.value)}
+                  />
+                </div>
+              )}
+              {mode !== 'forgot' && (
+                <div>
+                  <label htmlFor="auth-password">Password</label>
+                  <Input
+                    id="auth-password"
+                    type="password"
+                    placeholder="Enter password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                </div>
+              )}
+              {selectedRole === 'admin' && mode !== 'forgot' && (
+                <div>
+                  <label htmlFor="auth-verification-code">Verification code</label>
+                  <Input
+                    id="auth-verification-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    placeholder="Enter verification code"
+                    value={verificationCode}
+                    onChange={(event) => setVerificationCode(event.target.value)}
+                  />
+                  <p className="auth-helper-text">Demo code: {DEMO_ADMIN_VERIFICATION_CODE}. Admins must enter it to access the workspace and at every sign-in.</p>
+                </div>
+              )}
               <Button type="submit" size="lg" disabled={submitting} className="auth-submit-btn">
                 {submitting
-                  ? (mode === 'login' ? 'Signing in…' : 'Creating account…')
-                  : (mode === 'login' ? 'Sign in to workspace' : `Create ${ROLE_CREDENTIALS[selectedRole].label} account`)}
+                  ? (mode === 'login' ? 'Signing in…' : mode === 'signup' ? 'Creating account…' : 'Submitting request…')
+                  : mode === 'login'
+                    ? 'Sign in to workspace'
+                    : mode === 'signup'
+                      ? `Create ${ROLE_CREDENTIALS[selectedRole].label} account`
+                      : 'Get password help'}
               </Button>
+              {mode === 'login' && (
+                <button
+                  type="button"
+                  className="auth-text-button"
+                  onClick={() => { setMode('forgot'); setMessage(''); setIsError(false) }}
+                >
+                  Forgot password?
+                </button>
+              )}
+              {mode === 'forgot' && (
+                <button
+                  type="button"
+                  className="auth-text-button"
+                  onClick={() => { setMode('login'); setMessage(''); setIsError(false) }}
+                >
+                  Back to sign in
+                </button>
+              )}
               {message && (
                 <p className={`login-feedback ${isError ? 'login-feedback-error' : ''}`} role="status">
                   {message}

@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, CheckCircle2, Download, Globe2, ShieldCheck, UserCheck } from 'lucide-react'
-import { useNavigate } from 'react-router'
+import { CheckCircle2, Download, UserCheck } from 'lucide-react'
 import {
   Bar,
   BarChart,
@@ -49,7 +48,6 @@ const recurrenceByPeriod = {
 } as const
 
 export function ManagementDashboardPage() {
-  const navigate = useNavigate()
   const [period, setPeriod] = useState('1–4 Dec 2026')
   const workflow = useDemoWorkflow()
   const metrics = periodMetrics[period as keyof typeof periodMetrics]
@@ -91,9 +89,6 @@ export function ManagementDashboardPage() {
                 <option>Oct–Dec 2026</option>
               </select>
             </label>
-            <Button variant="outline" size="sm" onClick={() => navigate('/operations')}>
-              Operations Queue <ArrowRight aria-hidden="true" />
-            </Button>
             <div className="management-export-control">
               <Button
                 variant="outline"
@@ -224,39 +219,6 @@ export function ManagementDashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="sdg-impact-card">
-          <CardHeader>
-            <div className="card-title-with-status">
-              <CardTitle><Globe2 size={17} aria-hidden="true" /> SDG Impact Metrics & Alignment</CardTitle>
-              <StatusBadge label="UN SDG 8.8" variant="outline" />
-            </div>
-          </CardHeader>
-          <CardContent className="sdg-metrics-body">
-            <p className="sdg-summary-text">
-              Operational safety tracking aligned with <strong>UN SDG 8, Target 8.8</strong>:
-              protecting labour rights and promoting safe and secure working environments.
-            </p>
-            <div className="sdg-pillars">
-              <div className="sdg-pillar-item">
-                <ShieldCheck size={16} aria-hidden="true" />
-                <div>
-                  <strong>Verified safe closures</strong>
-                  <span>{verifiedClosures} hazards verified closed with inspection evidence</span>
-                </div>
-              </div>
-              <div className="sdg-pillar-item">
-                <CheckCircle2 size={16} aria-hidden="true" />
-                <div>
-                  <strong>Protected worker voice</strong>
-                  <span>Confidential Bangla-first reporting channel active across all floors</span>
-                </div>
-              </div>
-            </div>
-            <p className="sdg-scope-note">
-              Alignment context based on verified operational records. No derived SDG index score or causal claim is presented.
-            </p>
-          </CardContent>
-        </Card>
       </div>
 
       <Card className="admin-assignment-card">
@@ -307,9 +269,6 @@ export function ManagementDashboardPage() {
             <div className="admin-assignment-actions">
               <Button type="submit" size="sm">
                 <CheckCircle2 size={15} aria-hidden="true" /> Assign task
-              </Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => navigate('/operations/cases/CASE-2026-024')}>
-                Manage case directly <ArrowRight size={15} aria-hidden="true" />
               </Button>
               {taskSaved && (
                 <span className="assignment-success" role="status">

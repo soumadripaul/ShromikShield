@@ -282,6 +282,20 @@ export function OfficerDashboardPage() {
                   <StatusBadge label="Explainable AI suggestion" variant="secondary" />
                   <strong>High review priority</strong>
                 </div>
+                <div className="riskpulse-gauge" aria-label="RiskPulse review priority score 82 out of 100">
+                  <svg viewBox="0 0 200 116" role="img" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="riskpulse-gradient" x1="0" x2="1">
+                        <stop offset="0" stopColor="#ffc21c" />
+                        <stop offset="1" stopColor="#d93a2b" />
+                      </linearGradient>
+                    </defs>
+                    <path className="riskpulse-track" d="M20 100A80 80 0 01180 100" pathLength="100" />
+                    <path className="riskpulse-value" d="M20 100A80 80 0 01180 100" pathLength="100" />
+                    <text x="100" y="91" textAnchor="middle">82</text>
+                    <text className="riskpulse-unit" x="100" y="109" textAnchor="middle">review priority</text>
+                  </svg>
+                </div>
                 <dl>
                   <div><dt>Severity</dt><dd>Possible contact with moving machinery</dd></div>
                   <div><dt>Frequency</dt><dd>3 reports in 2 working days</dd></div>

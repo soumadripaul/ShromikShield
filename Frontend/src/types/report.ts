@@ -13,6 +13,8 @@ export type ReportCreateInput = {
     department: string
   }
   transcriptReview?: string
+  machineAssetId?: string
+  immediateDanger?: boolean
 }
 
 export type StoredEvidence = {

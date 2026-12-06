@@ -4,6 +4,7 @@ import {
   createDemoReport,
   findDemoReport,
   requestDemoReopening,
+  requestDemoReview,
   resetDemoWorkflow,
   setDemoHazardLinkDecision,
   setDemoVerification,
@@ -40,6 +41,25 @@ describe('shared demo workflow', () => {
   it('shares a HazardLink decision with the case workflow store', () => {
     setDemoHazardLinkDecision('confirmed')
     expect(window.localStorage.getItem('shromikshield-demo-workflow-v2')).toContain('HazardLink relationship confirmed')
+  })
+
+  it('preserves asset and immediate-danger context and supports worker review requests', () => {
+    const report = createDemoReport({
+      type: 'hazard',
+      originalText: 'Electrical panel E-04 is sparking.',
+      originalAudio: null,
+      photoEvidence: null,
+      protectedReportingRequested: false,
+      machineAssetId: 'E-04',
+      immediateDanger: true,
+    })
+
+    requestDemoReview(report.reference)
+    expect(findDemoReport(report.reference)).toMatchObject({
+      machineAssetId: 'E-04',
+      immediateDanger: true,
+      status: 'under-review',
+    })
   })
 
   it('prevents verified closure until action completion and remediation evidence exist', () => {
