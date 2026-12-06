@@ -1,27 +1,19 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   ArrowRight,
-  BarChart3,
-  CheckCircle2,
-  Gauge,
   HardHat,
-  Link2,
-  MapPinned,
-  Repeat2,
   Shield,
-  ShieldCheck,
-  TriangleAlert,
   UserCog,
 } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { PageHeader } from '@/components/shared/PageHeader'
-import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { persistAuthSession, useAuth, type UserRole } from './roleContext'
 import { Localized } from '@/i18n/I18nContext'
 import './RouteGroups.css'
+import './LandingPage.css'
 
 const DEMO_ADMIN_VERIFICATION_CODE = '246810'
 
@@ -57,117 +49,206 @@ const ROLE_CREDENTIALS: Record<
   },
 }
 
+const LANDING_FLOW: Array<{ name: string; desc: string; path: string }> = [
+  {
+    name: 'SafeVoice',
+    desc: 'A worker reports by voice, text or photo.',
+    path: 'M9 3h6v11H9zM5 11a7 7 0 0014 0M12 18v3',
+  },
+  {
+    name: 'HazardLink AI',
+    desc: 'Similar reports are suggested as one case.',
+    path: 'M6 6l6 6 6-6M12 12v7',
+  },
+  {
+    name: 'RiskPulse',
+    desc: 'The case gets an explainable review priority.',
+    path: 'M2 12h5l3-8 4 16 3-8h5',
+  },
+  {
+    name: 'HazardMap',
+    desc: 'Hotspots appear on the floor map.',
+    path: 'M12 21s7-6 7-12a7 7 0 10-14 0c0 6 7 12 7 12zM12 9v.1',
+  },
+  {
+    name: 'RecurrenceGuard',
+    desc: 'A returning hazard is flagged.',
+    path: 'M20 12a8 8 0 11-3-6M18 2v5h-5',
+  },
+  {
+    name: 'ShieldVerify',
+    desc: 'The fix is checked before the case closes.',
+    path: 'M4 13l5 5L20 6',
+  },
+]
+
 export function LandingPage() {
   const navigate = useNavigate()
+  const [step, setStep] = useState(0)
+  const [auto, setAuto] = useState(true)
+
+  useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!auto || prefersReducedMotion) return
+    const id = window.setInterval(() => setStep((s) => (s + 1) % LANDING_FLOW.length), 2800)
+    return () => window.clearInterval(id)
+  }, [auto])
 
   return (
     <Localized>
-    <section className="landing-page" aria-labelledby="landing-title">
-      <div className="landing-hero">
-        <div className="landing-copy">
-          <h1 id="landing-title">Every voice. Every hazard. Every life.</h1>
-          <p>
-            ShromikShield turns frontline worker reports into traceable, connected, and
-            human-verified workplace safety actions across factory floors.
-          </p>
-          <div className="landing-actions">
-            <Button size="lg" onClick={() => navigate('/login')}>
-              Login <ArrowRight aria-hidden="true" />
-            </Button>
-            <Button size="lg" variant="outline" className="hero-outline-btn" onClick={() => navigate('/signup')}>
-              Sign up
-            </Button>
+    <div className="ss-landing-page">
+      <section className="ss-landing-hero-wrap" aria-labelledby="landing-title">
+        <div className="ss-landing-hero-inner">
+          <div className="ss-landing-hero-copy landing-enter">
+            <h1 id="landing-title">Every voice. Every hazard. Every life.</h1>
+            <p>
+              ShromikShield turns frontline worker reports into traceable, connected, and
+              human-verified workplace safety actions across factory floors.
+            </p>
+            <div className="ss-landing-hero-actions">
+              <Button size="lg" className="ss-btn-hi" onClick={() => navigate('/login')}>
+                Login <ArrowRight aria-hidden="true" />
+              </Button>
+              <Button size="lg" variant="outline" className="ss-btn-outline-light" onClick={() => navigate('/signup')}>
+                Sign up
+              </Button>
+            </div>
+          </div>
+
+          <div className="ss-landing-diagram" aria-label="Three reports connect into one possible hazard">
+            <svg className="ss-landing-diagram-svg" viewBox="0 0 400 320" preserveAspectRatio="none" aria-hidden="true">
+              {[45, 160, 275].map((y) => (
+                <path
+                  key={y}
+                  className="landing-stitch"
+                  d={`M180 ${y}C260 ${y} 230 160 300 160`}
+                  fill="none"
+                  stroke="#ffc21c"
+                  strokeWidth="2.5"
+                />
+              ))}
+            </svg>
+            {[
+              { worker: 'Worker A', text: 'Sparks at panel E-04' },
+              { worker: 'Worker B', text: 'Burning smell near E-04' },
+              { worker: 'Worker C', text: 'E-04 overheats again' },
+            ].map((item, i) => (
+              <div
+                key={item.worker}
+                className="ss-worker-card landing-float"
+                style={{ top: `${i * 36 + 4}%`, animationDelay: `${i * 0.6}s` }}
+              >
+                <strong>{item.worker}</strong>
+                <span>{item.text}</span>
+              </div>
+            ))}
+            <div className="ss-hazard-pill-wrap">
+              <div className="ss-hazard-pill landing-pop-ring" style={{ animationDelay: '1s' }}>
+                Possible electrical hazard
+              </div>
+            </div>
           </div>
         </div>
-        <Card className="landing-preview">
-          <CardHeader>
-            <div className="preview-heading">
-              <CardTitle>Operations Snapshot</CardTitle>
-              <StatusBadge label="Dhaka Unit A" variant="outline" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="preview-metrics">
-              <div><strong>43</strong><span>Reports · 1–4 Dec 2026</span></div>
-              <div><strong>12</strong><span>Unresolved</span></div>
-              <div><strong>3</strong><span>Overdue actions</span></div>
-            </div>
-            <div className="preview-list">
-              <div><TriangleAlert aria-hidden="true" /><span>Machinery guard review</span><strong>High</strong></div>
-              <div><Link2 aria-hidden="true" /><span>Related report candidates</span><strong>3</strong></div>
-              <div><ShieldCheck aria-hidden="true" /><span>Closure verification</span><strong>Pending</strong></div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+        <div className="ss-hazard-stripe" aria-hidden="true" />
+      </section>
 
-      <div className="landing-feature-grid">
-        <Card className="feature-card">
-          <CardHeader>
-            <div className="feature-icon"><ShieldCheck aria-hidden="true" size={18} /></div>
-            <CardTitle>SafeVoice</CardTitle>
-          </CardHeader>
-          <CardContent><p>Bangla-first voice or text reporting with protected-reporting guidance and original evidence preservation.</p></CardContent>
-        </Card>
-        <Card className="feature-card">
-          <CardHeader>
-            <div className="feature-icon"><Link2 aria-hidden="true" size={18} /></div>
-            <CardTitle>HazardLink</CardTitle>
-          </CardHeader>
-          <CardContent><p>Review explainable report relationships with supporting evidence, contradictions, and officer confirmation.</p></CardContent>
-        </Card>
-        <Card className="feature-card">
-          <CardHeader>
-            <div className="feature-icon"><Gauge aria-hidden="true" size={18} /></div>
-            <CardTitle>RiskPulse</CardTitle>
-          </CardHeader>
-          <CardContent><p>Explainable review-priority scoring, missing exposure indicators, and manual officer overrides.</p></CardContent>
-        </Card>
-        <Card className="feature-card">
-          <CardHeader>
-            <div className="feature-icon"><Repeat2 aria-hidden="true" size={18} /></div>
-            <CardTitle>RecurrenceGuard</CardTitle>
-          </CardHeader>
-          <CardContent><p>Compare incoming reports with active or resolved cases to detect potential recurring hazards early.</p></CardContent>
-        </Card>
-        <Card className="feature-card">
-          <CardHeader>
-            <div className="feature-icon"><MapPinned aria-hidden="true" size={18} /></div>
-            <CardTitle>HazardMap</CardTitle>
-          </CardHeader>
-          <CardContent><p>Track reported hazard counts and priorities by floor or department without assuming blank areas are safe.</p></CardContent>
-        </Card>
-        <Card className="feature-card">
-          <CardHeader>
-            <div className="feature-icon"><CheckCircle2 aria-hidden="true" size={18} /></div>
-            <CardTitle>ShieldVerify</CardTitle>
-          </CardHeader>
-          <CardContent><p>Enforce evidence-based closure verification by keeping action completion separate from authorized sign-off.</p></CardContent>
-        </Card>
-        <Card className="feature-card">
-          <CardHeader>
-            <div className="feature-icon"><BarChart3 aria-hidden="true" size={18} /></div>
-            <CardTitle>Executive Analytics</CardTitle>
-          </CardHeader>
-          <CardContent><p>Monitor clearly scoped facility metrics and officer task assignments without exposing worker identities.</p></CardContent>
-        </Card>
-      </div>
+      <section id="features" className="ss-landing-section" aria-labelledby="workflow-title">
+        <h2 id="workflow-title">From one report to a verified fix</h2>
+        <ol className="ss-flow-grid">
+          {LANDING_FLOW.map((item, i) => {
+            const isActive = step === i
+            return (
+              <li key={item.name}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep(i)
+                    setAuto(false)
+                  }}
+                  aria-pressed={isActive}
+                  className={`ss-flow-card ${isActive ? 'active' : ''}`}
+                >
+                  <svg
+                    width="34"
+                    height="34"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke={isActive ? '#ffc21c' : '#2f55d4'}
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      key={isActive ? 'on' : 'off'}
+                      className={isActive ? 'landing-draw' : ''}
+                      pathLength={100}
+                      d={item.path}
+                    />
+                  </svg>
+                  <span className="ss-flow-step-num">{i + 1}</span>
+                  <span className="ss-flow-step-name">{item.name}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+        <p key={step} className="ss-flow-caption landing-enter">
+          {LANDING_FLOW[step].desc}
+        </p>
+        <button
+          type="button"
+          className="ss-flow-toggle-btn"
+          onClick={() => setAuto((prev) => !prev)}
+        >
+          {auto ? 'Pause' : 'Play'}
+        </button>
+      </section>
 
-      <div className="landing-impact">
-        <div>
-          <strong>Problem</strong>
-          <p>Hazard reports can be fragmented across paper forms, shifts, and departments.</p>
+      <section className="ss-landing-cards-band" aria-label="Platform impact">
+        <div className="ss-landing-section">
+          <h2>Built for frontline safety teams</h2>
+          <p className="ss-landing-cards-sub">
+            Connect fragmented reports, surface reviewable insights, and document verified closure.
+          </p>
+          <div className="ss-impact-grid">
+            <div className="ss-impact-panel">
+              <h3>Problem</h3>
+              <p>Hazard reports can be fragmented across paper forms, shifts, and departments.</p>
+            </div>
+            <div className="ss-impact-panel">
+              <h3>Solution</h3>
+              <p>Preserve original worker reports, surface reviewable insights, and maintain a traceable investigation.</p>
+            </div>
+            <div className="ss-impact-panel">
+              <h3>Human impact</h3>
+              <p>Make unresolved hazards faster to investigate and verified closure easier to document.</p>
+            </div>
+          </div>
         </div>
-        <div>
-          <strong>Solution</strong>
-          <p>Preserve original worker reports, surface reviewable insights, and maintain a traceable investigation.</p>
+      </section>
+
+      <section id="pricing" className="ss-landing-section" aria-labelledby="pricing-title">
+        <h2 id="pricing-title">Free for workers. Sustainable for factories.</h2>
+        <p className="ss-pricing-subtitle">Proposed prices, still to be tested.</p>
+        <div className="ss-pricing-grid">
+          {[
+            { name: 'Worker', price: 'Free', desc: 'Report, track, request review' },
+            { name: 'Factory Basic', price: 'BDT 5,000', desc: 'Per site per month, core workflow' },
+            { name: 'Factory Pro', price: 'BDT 12,000', desc: 'Per site per month, analytics' },
+            { name: 'Enterprise', price: 'Custom', desc: 'Multi-site and buyer integrations' },
+          ].map((tier) => (
+            <div key={tier.name} className="ss-pricing-card">
+              <h3>{tier.name}</h3>
+              <p className="ss-pricing-price">{tier.price}</p>
+              <p className="ss-pricing-desc">{tier.desc}</p>
+            </div>
+          ))}
         </div>
-        <div>
-          <strong>Human impact</strong>
-          <p>Make unresolved hazards faster to investigate and verified closure easier to document.</p>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
     </Localized>
   )
 }

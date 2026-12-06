@@ -148,30 +148,41 @@ function AuthProvider({ children }: { children: ReactNode }) {
 
 function RouteGroupLayout({ group }: { group: RouteGroup }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const { role, userName, userIdentifier, logout } = useAuth()
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
   if (group === 'public') {
+    const isLanding = location.pathname === '/public'
     return (
       <Localized>
       <div className="route-group-shell">
         <a className="skip-link" href="#route-main-content">Skip to main content</a>
-        <header className="route-group-header route-group-header-public">
+        <header className={`route-group-header route-group-header-public ${isLanding ? 'route-group-header-landing' : ''}`}>
           <Link className="route-group-brand" to="/public">
             <span className="brand-mark" aria-hidden="true"><ShieldCheck size={18} /></span>
             <span>Shromik<strong>Shield</strong></span>
           </Link>
           <nav aria-label="Public navigation" className="route-group-nav-actions">
             <LanguageToggle compact />
-            <Button variant="outline" size="sm" onClick={() => navigate('/login')}>
+            <Button
+              variant="outline"
+              size="sm"
+              className={isLanding ? 'landing-header-login-btn' : undefined}
+              onClick={() => navigate('/login')}
+            >
               Login
             </Button>
-            <Button size="sm" onClick={() => navigate('/signup')}>
+            <Button
+              size="sm"
+              className={isLanding ? 'landing-header-signup-btn' : undefined}
+              onClick={() => navigate('/signup')}
+            >
               Sign up
             </Button>
           </nav>
         </header>
-        <main id="route-main-content" className="route-group-content" tabIndex={-1}>
+        <main id="route-main-content" className={`route-group-content ${isLanding ? 'route-group-content-landing' : ''}`} tabIndex={-1}>
           <Outlet />
         </main>
         <SiteFooter />
