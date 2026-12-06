@@ -7,7 +7,7 @@ export function SiteFooter() {
 
   return (
     <footer className="site-footer">
-      <span>{language === 'bn' ? 'নির্মাতা: টার্মিনাল_এক্স' : 'Credit: Terminal_X'}</span>
+      
       <span>© {formattedYear} {language === 'bn' ? 'টার্মিনাল_এক্স' : 'Terminal_X'}</span>
     </footer>
   )
