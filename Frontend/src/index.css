@@ -1644,3 +1644,38 @@ html[lang='bn'] .site-footer { font-size: 0.8rem; }
 #root > .route-placeholder::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:99px; pointer-events:none; background:linear-gradient(90deg,transparent,#42d9ee,#c1faff,#42d9ee,transparent); background-size:240% 100%; animation:ss5-rail 4s ease-in-out infinite; }
 @media (max-width:680px),(pointer:coarse) { .route-group-shell .floor-zone-bay.zone-active:not(.zone-dimmed):is(.hotspot-high,.hotspot-medium) .zone-hotspot-glow { animation-duration:5s; } }
 @media (prefers-reduced-motion:reduce) { #root > .route-placeholder::before, .route-group-shell .floor-zone-bay.zone-active:not(.zone-dimmed):is(.hotspot-high,.hotspot-medium) .zone-hotspot-glow, .route-group-shell .floor-zone-bay.zone-active:not(.zone-dimmed):is(.hotspot-high,.hotspot-medium) .zone-hotspot-glow::after { animation:none!important; } }
+
+/* Selected Report Type Text Color */
+
+.app-shell .type-option.selected strong {
+    color: #17283d !important;
+}
+
+.app-shell .type-option.selected small,
+.app-shell .type-option.selected .type-en {
+    color: #475569 !important;
+}
+
+/* Emergency Card Text Visibility */
+
+.app-shell .emergency-card {
+    color: #17283d !important;
+}
+
+.app-shell .emergency-card h2,
+.app-shell .emergency-card strong {
+    color: #92400e !important;
+}
+
+.app-shell .emergency-card p,
+.app-shell .emergency-card small {
+    color: #475569 !important;
+}
+
+.app-shell .emergency-card a {
+    color: #b45309 !important;
+}
+
+.app-shell .emergency-foot {
+    color: #475569 !important;
+}
