@@ -16,17 +16,6 @@ ShromikShield is a Bangla-first workplace safety reporting and response prototyp
 - **Management dashboard** — Review facility-level metrics, department summaries, recurrence trends, and assignments.
 - **Bangla and English interface** — Switch languages from the navigation.
 
-## Screenshots
-
-Replace each placeholder with a screenshot from the running demo.
-
-| Landing page | SafeVoice worker portal |
-| --- | --- |
-| *Screenshot placeholder — `docs/screenshots/landing-page.png`* | *Screenshot placeholder — `docs/screenshots/worker-portal.png`* |
-
-| Officer operations dashboard | Case management and ShieldVerify |
-| --- | --- |
-| *Screenshot placeholder — `docs/screenshots/officer-dashboard.png`* | *Screenshot placeholder — `docs/screenshots/case-management.png`* |
 
 ## Getting started
 
